@@ -7,7 +7,10 @@ stato ed evidenza (VERIFICATO solo con fonte esaminata e datata; DICHIARATO con 
 CONFLITTO_FONTI con almeno due fonti documentali distinte), il controllo dei riferimenti a
 `fonti_da_consultare`, le domande (massimo 3, una per dato aperto), rinvii/non coperto/rifiuti e
 il rifiuto di campi e formule di conclusione, parere, punteggio, importo, soglia, norma o termine
-citati a memoria. NON valuta la correttezza giuridica o tecnica e NON verifica che le fonti
+citati a memoria, il rifiuto di dati personali di persone fisiche (email, telefono, codice fiscale),
+la data della fonte (completa per VERIFICATO; parziale solo con DA_CONFERMARE), il rifiuto di VERIFICATO
+fondato solo su intestazione, indice o sommario, la priorità della domanda sullo Stato membro e il
+rifiuto di nomi di fonti italiane quando lo Stato membro non è l'Italia. NON valuta la correttezza giuridica o tecnica e NON verifica che le fonti
 esistano o dicano quanto riportato.
 """
 import datetime, re
@@ -48,7 +51,8 @@ ASSERTIVE = [
     r"\b(sanzion\w*|multa|ammenda)\s+(di|pari|fino|massima|minima)\b",
     r"\b(rischi|rischia|rischiate|rischiano)\w*\s+(di\s+)?(una\s+)?(sanzion|multa|ammenda)",
     r"€|\b(euro|eur)\b(?!-)|\d\s*%|\b\d+\s*/\s*(5|10|100)\b",
-    r"\b\d[\d.,]*\s*(dipendenti|addetti|occupati|milioni|miliardi|mln|mld|mila)\b",
+    r"\b\d[\d.,]*\s*(dipendenti|addetti|occupati|persone|lavoratori|collaboratori|milioni|miliardi|mln|mld|mila)\b",
+    r"\bfatturato\s+(di\s+|pari\s+a\s+)?(circa\s+)?\d",
     r"\b(superior\w+|inferior\w+|oltre|sopra|sotto|almeno|più di|meno di|fino a)\s+(a\s+)?\d",
     r"\bsogli[ae]\b[^.]{0,40}\d",
     r"\bpunteggio\b|\blivello\s+(di\s+)?(maturit\w+|alto|medio|basso|elevato)\b|\bmaturit\w+\s+(alta|media|bassa)\b",
@@ -59,6 +63,18 @@ JUDGEMENT_WORDS = [r"\b(in)?adegua(t\w+|tezza)\b", r"\b(in)?sufficien\w+", r"\bc
 NORM_RE = re.compile(r"\b(art\.?\s*\d|artt\.?\s*\d|articol[oi]\s+\d|d\.?\s?lgs\b|decreto legislativo|"
                      r"legge\s+n\.?\s*\d|l\.\s*n\.\s*\d|regolamento\s*\(?ue\)?\s*\d|direttiva\s*\(?ue\)?\s*\d|"
                      r"considerando\s+\d|allegat[oi]\s+([ivx]+|\d+)\b|comma\s+\d|paragraf[oi]\s+\d|lettera\s+[a-z]\))", re.I)
+PERSONAL_RE = [
+    ("indirizzo email", re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)+")),
+    ("numero di telefono", re.compile(r"(?<![\w.])(?:(?:\+|00)\d{1,3}[\s.-]?)?(?:3\d{2}[\s.-]?\d{6,7}|0\d{1,3}[\s.-]\d{5,8})(?![\w.])"
+                                      r"|(?<![\w.])(?:\+|00)\d{1,3}[\s.-]?\d(?:[\s.-]?\d){7,}(?![\w.])")),
+    ("codice fiscale", re.compile(r"\b[A-Z]{6}\d{2}[A-EHLMPRST]\d{2}[A-Z]\d{3}[A-Z]\b", re.I)),
+]
+# Intestazione, indice o sommario non bastano per VERIFICATO sul contenuto di un documento.
+INDEX_ONLY_RE = re.compile(r"\b(solo|soltanto|esclusivamente|unicamente|limitat\w+\s+(a|all'|alla|al))\b[^.;:]{0,60}"
+                           r"\b(intestazion\w*|indic[ei]|sommari\w*|frontespizio|copertina|titolo)\b", re.I)
+INDEX_REF_RE = re.compile(r"\b(intestazion\w*|indic[ei]|sommari\w*|frontespizio)\b", re.I)
+# Nomi di fonti e autorità italiane: ammessi solo se lo Stato membro dichiarato è l'Italia.
+IT_NAMES_RE = re.compile(r"\b(normattiva|acn|agid|gazzetta ufficiale|csirt italia|agenzia per la cybersicurezza nazionale)\b", re.I)
 TERM_RE = re.compile(r"\b\d+\s*(ore|ora|giorni|giorno|mesi|mese|settimane|settimana|h)\b", re.I)
 LINK_RE = re.compile(r"https?://|\]\(|\.md\b|\.\./|www\.", re.I)
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -99,6 +115,15 @@ def parse_when(v, partial=False):
         if 1 <= int(m or 1) <= 12 and int(y) > 0:
             return True, None
     return False, None
+
+
+def source_date_kind(v):
+    """Data della fonte: 'full' (AAAA-MM-GG, anche con ora), 'partial' (AAAA o AAAA-MM) oppure None se non valida."""
+    ok, _ = parse_when(v, partial=False)
+    if ok:
+        return "full"
+    ok, _ = parse_when(v, partial=True)
+    return "partial" if ok else None
 
 
 def norm_key(k):
@@ -150,6 +175,9 @@ def check_forbidden(doc, extra_key_parts=(), extra_assertive=(), extra_words=(),
     assertive = ASSERTIVE + list(extra_assertive)
     words = JUDGEMENT_WORDS + list(extra_words)
     for path, s in strings_path(doc):
+        for what, rx in PERSONAL_RE:
+            if rx.search(s):
+                errs.append(f"dato personale di una persona fisica ({what}) non ammesso nel testo della scheda: {path}")
         if _is_quoted(path):
             continue
         hit = next((rx for rx in assertive if re.search(rx, s, re.I)), None)
@@ -221,7 +249,14 @@ def check_meta(o, label, errs, allowed, has_value, *, value_needs_value=True):
         errs.append(f"{label}: examined deve essere true o false")
         ex = False
     opt_text(o.get("source_ref"), f"{label}: source_ref", errs)
-    opt_date(o.get("data_fonte"), f"{label}: data_fonte", errs)
+    df = o.get("data_fonte")
+    if df is not None:
+        kind = source_date_kind(df)
+        if kind is None:
+            errs.append(f"{label}: data_fonte: usare null oppure una data reale (AAAA-MM-GG; AAAA o AAAA-MM solo con DA_CONFERMARE)")
+        elif kind == "partial" and st != "DA_CONFERMARE":
+            errs.append(f"{label}: data_fonte parziale ({df}): VERIFICATO richiede la data completa AAAA-MM-GG della fonte; "
+                        "con data parziale la fonte resta esaminata ma lo stato massimo è DA_CONFERMARE con nota")
     if ex:
         if o.get("source_ref") is None or o.get("data_fonte") is None:
             errs.append(f"{label}: fonte esaminata richiede source_ref e data_fonte")
@@ -231,6 +266,12 @@ def check_meta(o, label, errs, allowed, has_value, *, value_needs_value=True):
         errs.append(f"{label}: data_fonte presente ma examined false (la data vale solo per una fonte esaminata)")
     if st == "VERIFICATO" and not ex:
         errs.append(f"{label}: VERIFICATO richiede una fonte esaminata (examined true, source_ref, data_fonte)")
+    if st == "VERIFICATO":
+        check_not_index_only([("note", o.get("note")), ("source_ref", o.get("source_ref"))], label, errs)
+        sr, dfs = o.get("source_ref"), o.get("data_fonte")
+        if isinstance(sr, str) and isinstance(dfs, str) and "messaggio" in sr.casefold() and dfs in sr:
+            errs.append(f"{label}: data_fonte coincide con la data del messaggio citata in source_ref: "
+                        "data_fonte è la data del documento o dell'estratto, non quella in cui l'utente lo ha incollato")
     fonti = o.get("fonti", [])
     if st == "CONFLITTO_FONTI":
         check_fonti_conflitto(fonti, label, errs)
@@ -247,6 +288,28 @@ def check_meta(o, label, errs, allowed, has_value, *, value_needs_value=True):
             errs.append(f"{label}: {st} richiede dato null (un dato MANCANTE non vale un valore)")
         if st == "DA_CONFERMARE" and has_value:
             errs.append(f"{label}: DA_CONFERMARE richiede dato null (il dato non si assegna per inferenza)")
+
+
+def check_not_index_only(texts, label, errs):
+    """VERIFICATO non può fondarsi solo su intestazione, indice o sommario: `texts` = [(campo, testo)]."""
+    for field, t in texts:
+        if not isinstance(t, str):
+            continue
+        if INDEX_ONLY_RE.search(t):
+            errs.append(f"{label}: {field} dichiara solo intestazione, indice o sommario: non basta per VERIFICATO sul contenuto "
+                        "(usare DA_CONFERMARE o DICHIARATO con nota)")
+        elif field == "source_ref" and INDEX_REF_RE.search(t):
+            errs.append(f"{label}: source_ref rimanda a intestazione, indice o sommario: VERIFICATO richiede il testo letto")
+
+
+def check_state_names(stato_value, texts, errs):
+    """Nomi di fonti e autorità italiane solo se lo Stato membro dichiarato è l'Italia (nessuna deduzione)."""
+    if isinstance(stato_value, str) and re.match(r"\s*ital", stato_value, re.I):
+        return
+    for label, t in texts:
+        if isinstance(t, str) and IT_NAMES_RE.search(t):
+            errs.append(f"{label}: nome di fonte o autorità italiana ('{IT_NAMES_RE.search(t).group(0)}') con Stato membro non dichiarato "
+                        "come Italia: indicare la categoria di fonte senza nominare l'autorità")
 
 
 def unique_ids(items, label, errs):
@@ -363,6 +426,11 @@ def check_questions(qs, targets, essentials, errs):
         elif res in resolved:
             errs.append(f"{lab}: una domanda per voce: '{res}' è già oggetto di un'altra domanda")
         resolved.add(res)
+    if targets.get("stato_membro") in ASKABLE and qs:
+        first = qs[0].get("resolves") if isinstance(qs[0], dict) else None
+        if first != "stato_membro":
+            errs.append("questions: lo Stato membro è aperto: la prima domanda deve riguardarlo (resolves stato_membro); "
+                        "poi i dati che sbloccano più sezioni, poi gli altri")
     open_essentials = [k for k in essentials if targets.get(k) in ASKABLE]
     need = min(MAX_QUESTIONS, len(open_essentials))
     if len(resolved & set(open_essentials)) < need:

@@ -28,7 +28,7 @@ python3 scripts/validate_nis2_incident_notification.py nis2-incident-notificatio
 python3 scripts/validate_nis2_security_measures.py nis2-security-measures/references/example-measures.json
 ```
 
-I validatori condividono le regole di [`scripts/validator_common.py`](scripts/validator_common.py): chiavi esatte, `null` al posto dei segnaposto, stati ed esiti del vocabolario comune, VERIFICATO solo con fonte esaminata e datata, DICHIARATO con riferimento, CONFLITTO_FONTI con almeno due fonti distinte, esito determinato dalle regole, rifiuto di conclusioni, pareri, punteggi, importi, soglie, norme e termini citati a memoria. Il modulo comune è un dettaglio dei validatori: le skill restano autonome. Limiti: i validatori non verificano che documenti e fonti esistano né che dicano quanto riportato, né la correttezza giuridica o tecnica; i casi di prova non sono stati eseguiti con un agente isolato.
+I validatori condividono le regole di [`scripts/validator_common.py`](scripts/validator_common.py): chiavi esatte, `null` al posto dei segnaposto, stati ed esiti del vocabolario comune, VERIFICATO solo con fonte esaminata e datata, DICHIARATO con riferimento, CONFLITTO_FONTI con almeno due fonti distinte, esito determinato dalle regole, rifiuto di conclusioni, pareri, punteggi, importi, soglie, norme e termini citati a memoria. Dopo la prova cieca del 2026-12-11 le regole comuni comprendono anche: data della fonte completa per VERIFICATO (parziale solo con DA_CONFERMARE, con la fonte comunque esaminata); testo incollato in chat esaminato solo per la parte incollata (intestazione, indice o sommario non bastano per VERIFICATO); Stato membro mai dedotto da sede, lingua o dominio (con un indizio è DA_CONFERMARE e la prima domanda lo riguarda; nessun nome di fonte o autorità italiana se lo Stato non è dichiarato come Italia); nessun dato personale di persone fisiche (email, telefoni, codici fiscali) nel testo della scheda. Il modulo comune è un dettaglio dei validatori: le skill restano autonome. Limiti: i validatori non verificano che documenti e fonti esistano né che dicano quanto riportato, né la correttezza giuridica o tecnica.
 
 ## Stati ed esiti
 
@@ -55,6 +55,10 @@ python3 /percorso/skills-core/scripts/check_status_vocabulary.py . --strict
 
 `check_skills.py` controlla frontmatter (nome uguale alla cartella), sezioni obbligatorie, link relativi, coerenza fra README e cartelle e presenza di fonti ufficiali (URL) nella sezione «Fonti ufficiali». Non valida la correttezza normativa né il comportamento agentico. La CI esegue gli stessi controlli su ogni pull request e push, con skills-core al commit fissato `63b2779f2b6e09548ee006d0ac3c1d9373be2d90`.
 
+## Prova cieca
+
+Il 2026-12-11 ogni skill è stata provata con dieci messaggi inventati, un agente isolato per scenario, un solo modello (esito indicativo, non una misura di affidabilità): 29 schede su 30 hanno superato il validatore, ma il giudizio sulle schede ha trovato difetti che il validatore non vedeva (per esempio VERIFICATO assegnato a quattro aree con solo intestazione e indice incollati) e un caso rifiutato (decorrenza ricordata senza numero). Esiti, difetti e correzioni sono nei file `references/eval-results.md` di ciascuna skill: [`nis2-scope-classifier`](nis2-scope-classifier/references/eval-results.md), [`nis2-incident-notification`](nis2-incident-notification/references/eval-results.md), [`nis2-security-measures`](nis2-security-measures/references/eval-results.md). Le correzioni non sono state rieseguite con un agente isolato.
+
 ## Progetto e limiti
 
-La presenza del file `SKILL.md` non certifica il risultato prodotto da un agente. I casi di prova delle skill non sono stati eseguiti con un agente isolato. Servono ancora revisione giuridica e tecnica da parte di professionisti abilitati.
+La presenza del file `SKILL.md` non certifica il risultato prodotto da un agente. I casi di prova (`references/test-cases.md`), aggiornati dopo la prova cieca, non sono ancora stati eseguiti con un agente isolato. Servono ancora revisione giuridica e tecnica da parte di professionisti abilitati.

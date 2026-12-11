@@ -9,10 +9,13 @@ riferimento; CONFLITTO_FONTI con due fonti distinte), cronologia in ordine, term
 fonte esaminata (VERIFICATO, con fonte_id esistente) o dichiarati dall'utente (mai calcolati: la scheda
 non ha campi di scadenza), significatività solo dichiarata, rinvio testuale a GDPR-skills/gdpr-breach
 se sono coinvolti dati personali, esito determinato dalle regole, assenza di qualificazioni,
-conclusioni, pareri, norme, importi e termini a memoria. NON qualifica l'incidente, NON valuta la
+conclusioni, pareri, norme, importi e termini a memoria. Un termine o il nome di una fase riferiti
+dall'utente sono DICHIARATO solo se dati come letti in un documento che nomina (altrimenti
+DA_CONFERMARE, senza testo); i giorni relativi («lunedì scorso», «probabilmente sabato») non si
+convertono in date; le etichette di fase proposte dalla skill sono un elenco neutro chiuso. NON qualifica l'incidente, NON valuta la
 conformità e NON verifica che fonti, termini o fatti esistano o dicano quanto riportato.
 """
-import pathlib, sys
+import pathlib, re, sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import validator_common as vc
@@ -47,6 +50,21 @@ TERM_STATUSES = {"VERIFICATO", "DICHIARATO", "MANCANTE", "DA_CONFERMARE", "NON_V
 EVID_KEYS = {"id", "categoria", "descrizione", "origine", "fornito"} | vc.META
 EVID_STATUSES = {"VERIFICATO", "DICHIARATO", "PROPOSTA", "MANCANTE", "DA_CONFERMARE", "NON_VERIFICABILE", "NON_APPLICABILE"}
 
+# Etichette di lavoro ammesse per le fasi PROPOSTA (neutre: i nomi veri si leggono nelle istruzioni dell'autorità).
+FASE_LABELS = {"prima comunicazione", "comunicazione intermedia", "comunicazione finale"}
+# Dichiarato dall'utente: «letto in un documento che nomina» oppure ricordato (quindi da confermare).
+READ_VERB_RE = re.compile(r"\b(letto|letta|letti|lette|riportat\w+|scritt\w+|indicat\w+|previst\w+|contenut\w+)\b", re.I)
+DOC_NOUN_RE = re.compile(r"\b(documento|pec|e-?mail|istruzion\w+|circolare|comunicazione|provvediment\w+|lettera|modulo|verbale|portale|atto)\b", re.I)
+MEMORY_RE = re.compile(r"\b(a memoria|mi pare|mi sembra|se ricordo|ricordo|ricordat\w+|credo|forse|probabilmente|dovrebbe|pare che|"
+                       r"non ricordo|per telefono|al telefono|a voce|sentito dire)\b", re.I)
+UNCERTAIN_RE = re.compile(r"\b(probabilmente|forse|mi pare|mi sembra|credo|non so con certezza|non ricordo)\b", re.I)
+WEEKDAY = r"(?:luned[iì]|marted[iì]|mercoled[iì]|gioved[iì]|venerd[iì]|sabato|domenica)"
+RELATIVE_RE = re.compile(rf"\b(?:{WEEKDAY}(?!\s+\d)|scors[oa]|prossim[oa]|ieri|l'altro ieri|domani|stamattin\w+|stanotte|stasera)\b", re.I)
+EXPLICIT_DATE_RE = re.compile(r"\b\d{1,2}\s+(?:gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\b"
+                              r"|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}/\d{1,2}(?:/\d{2,4})?\b", re.I)
+CITATION_DATE_RE = re.compile(r"\bdel\s+\d{4}-\d{2}-\d{2}\b")
+BUDGET_RE = re.compile(r"\b(budget|bilancio|approvazion\w+|finanziament\w+|cda|consiglio di amministrazione)\b", re.I)
+
 # Qualificazione dell'incidente, obblighi e tempestività: mai prodotte dalla skill.
 EXTRA_KEY_PARTS = ("qualificaz", "gravit", "severit", "notificabil", "notifica_dovuta", "e_significativ",
                    "incidente_significativ", "tempestiv", "ritardo", "scadenza", "data_limite", "scade")
@@ -60,6 +78,19 @@ EXTRA_ASSERTIVE = [
     r"\bentro\s+(il|le|l'|i)\s*\d",
     r"\b(in\s+ritardo|fuori\s+termine|nei\s+termini|entro\s+i\s+termini|tempestiv\w+)\b",
 ]
+
+
+def check_declared_read(it, lab, errs):
+    """DICHIARATO riferito dall'utente: solo se dato come letto in un documento che nomina; altrimenti DA_CONFERMARE."""
+    if it.get("status") != "DICHIARATO" or not isinstance(it.get("note"), str):
+        return
+    n = it["note"]
+    if MEMORY_RE.search(n):
+        errs.append(f"{lab}: riferito a memoria, a voce o per telefono: non è DICHIARATO; usare DA_CONFERMARE con testo null "
+                    "(DICHIARATO solo se l'utente lo dà come letto in un documento che nomina)")
+    elif not (READ_VERB_RE.search(n) and DOC_NOUN_RE.search(n)):
+        errs.append(f"{lab}: DICHIARATO richiede una nota che dica che l'utente lo dà come letto in un documento che nomina "
+                    "(per esempio la PEC o la lettera dell'autorità, anche se non fornita); altrimenti DA_CONFERMARE")
 
 
 def validate(doc):
@@ -84,6 +115,9 @@ def validate(doc):
         elif v is not None and not isinstance(v, bool):
             errs.append(f"{k}: value deve essere true, false o null (come dichiarato; la skill non lo stabilisce)")
         vc.check_meta(o, k, errs, allowed, v is not None)
+        if (k == "significativita_dichiarata" and o.get("status") == "DICHIARATO" and isinstance(o.get("note"), str)
+                and BUDGET_RE.search(o["note"])):
+            errs.append(f"{k}: dichiarata «per il budget» o per un'approvazione: non è la dichiarazione del soggetto di aver riconosciuto l'incidente; DA_CONFERMARE con value null")
         if o.get("status") == "NON_APPLICABILE" and v is not None:
             errs.append(f"{k}: NON_APPLICABILE richiede value null (nota che cita il messaggio)")
 
@@ -119,6 +153,12 @@ def validate(doc):
             errs.append(f"{lab}: descrizione reale richiesta (che cosa è accaduto o è stato comunicato)")
         vc.opt_date(c.get("data_ora"), f"{lab}: data_ora", errs, partial=True)
         vc.check_meta(c, lab, errs, CRON_STATUSES, c.get("data_ora") is not None)
+        if c.get("status") in ("VERIFICATO", "DICHIARATO"):
+            txt = CITATION_DATE_RE.sub("", f"{c.get('descrizione') or ''} {c.get('note') or ''}")
+            if UNCERTAIN_RE.search(txt):
+                errs.append(f"{lab}: giorno o ora incerti («probabilmente», «forse», «non so con certezza»): DA_CONFERMARE con data_ora null, non una data")
+            elif RELATIVE_RE.search(txt) and not EXPLICIT_DATE_RE.search(txt):
+                errs.append(f"{lab}: giorno relativo («lunedì scorso», «ieri», «sabato») senza data esplicita nel messaggio: non si converte in data, DA_CONFERMARE con data_ora null")
         dest = c.get("destinatario_id")
         if dest is not None:
             if c.get("evento") != "comunicazione":
@@ -145,6 +185,13 @@ def validate(doc):
         if vc.is_placeholder(f.get("nome")):
             errs.append(f"{lab}: nome reale richiesto (come compare nella fonte, oppure etichetta di lavoro)")
         vc.check_derived(f, lab, errs, by_id, FASE_STATUSES, ORIGINI)
+        check_declared_read(f, lab, errs)
+        if f.get("origine") == "proposto" and isinstance(f.get("nome"), str):
+            if f["nome"].strip().casefold() not in FASE_LABELS:
+                errs.append(f"{lab}: etichetta di fase proposta '{f['nome']}' non ammessa: le etichette di lavoro sono "
+                            + ", ".join(sorted(FASE_LABELS)) + " (i nomi veri si leggono nelle istruzioni dell'autorità)")
+            if not (isinstance(f.get("note"), str) and re.search(r"etichett\w+\s+di\s+lavoro", f["note"], re.I)):
+                errs.append(f"{lab}: una fase proposta dichiara nella nota di essere un'etichetta di lavoro")
         if not isinstance(f.get("contenuto"), list):
             errs.append(f"{lab}: contenuto deve essere un elenco")
             continue
@@ -173,6 +220,7 @@ def validate(doc):
         for k in ("termine_testo", "decorrenza_testo"):
             vc.opt_text(t.get(k), f"{lab}: {k}", errs)
         vc.check_derived(t, lab, errs, by_id, TERM_STATUSES, {"fonte", "dichiarato_utente"})
+        check_declared_read(t, lab, errs)
         st, has = t.get("status"), t.get("termine_testo") is not None
         if st in ("VERIFICATO", "DICHIARATO") and not has:
             errs.append(f"{lab}: {st} richiede termine_testo (come letto nella fonte o come dichiarato)")
@@ -223,6 +271,10 @@ def validate(doc):
     vc.check_questions(doc["questions"], targets,
                        [] if na_state else ["stato_membro", "cronologia", "significativita_dichiarata"], errs)
     vc.check_aux(doc, RINVII, SELF, errs)
+    vc.check_state_names(facts["stato_membro"].get("value"),
+                         [(f"fonte {i}: descrizione", f.get("descrizione")) for i, f in enumerate(doc["fonti_da_consultare"], 1) if isinstance(f, dict)] +
+                         [(f"destinatario {i}: descrizione", d.get("descrizione")) for i, d in enumerate(doc["destinatari"], 1) if isinstance(d, dict)],
+                         errs)
     if facts["dati_personali_coinvolti"].get("value") is True and facts["stato_membro"].get("status") != "NON_APPLICABILE" and not any(
             isinstance(r, dict) and r.get("skill") == GDPR_BREACH for r in doc["rinvii"]):
         errs.append(f"rinvii: con dati personali coinvolti serve il rinvio testuale a {GDPR_BREACH} (violazione dei dati personali)")

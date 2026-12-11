@@ -38,7 +38,8 @@
           "examined": true,
           "source_ref": "documento fornito dall'utente (esempio)",
           "data_fonte": "2026-12-10",
-          "fonti": []
+          "fonti": [],
+          "copertura": "integrale"
         }
       ],
       "fonti": []
@@ -58,7 +59,8 @@
           "examined": true,
           "source_ref": "documento fornito dall'utente (esempio)",
           "data_fonte": "2026-12-10",
-          "fonti": []
+          "fonti": [],
+          "copertura": "integrale"
         }
       ],
       "fonti": []
@@ -78,7 +80,8 @@
           "examined": true,
           "source_ref": "documento fornito dall'utente (esempio)",
           "data_fonte": "2026-12-10",
-          "fonti": []
+          "fonti": [],
+          "copertura": "integrale"
         }
       ],
       "fonti": []
@@ -98,7 +101,8 @@
           "examined": true,
           "source_ref": "documento fornito dall'utente (esempio)",
           "data_fonte": "2026-12-10",
-          "fonti": []
+          "fonti": [],
+          "copertura": "integrale"
         }
       ],
       "fonti": []
@@ -118,7 +122,8 @@
           "examined": true,
           "source_ref": "documento fornito dall'utente (esempio)",
           "data_fonte": "2026-12-10",
-          "fonti": []
+          "fonti": [],
+          "copertura": "integrale"
         }
       ],
       "fonti": []
@@ -146,7 +151,8 @@
           "examined": true,
           "source_ref": "documento fornito dall'utente (esempio)",
           "data_fonte": "2026-12-10",
-          "fonti": []
+          "fonti": [],
+          "copertura": "integrale"
         }
       ],
       "fonti": []
@@ -166,7 +172,8 @@
           "examined": true,
           "source_ref": "documento fornito dall'utente (esempio)",
           "data_fonte": "2026-12-10",
-          "fonti": []
+          "fonti": [],
+          "copertura": "integrale"
         }
       ],
       "fonti": []
@@ -182,11 +189,12 @@
           "descrizione": "politica sull'uso della crittografia (esempio)",
           "fornito": true,
           "status": "VERIFICATO",
-          "note": null,
+          "note": "estratto fornito: vale solo per ciò che il testo dell'estratto dice (esempio)",
           "examined": true,
           "source_ref": "documento fornito dall'utente (esempio)",
           "data_fonte": "2026-12-10",
-          "fonti": []
+          "fonti": [],
+          "copertura": "estratto"
         }
       ],
       "fonti": []
@@ -206,7 +214,8 @@
           "examined": true,
           "source_ref": "documento fornito dall'utente (esempio)",
           "data_fonte": "2026-12-10",
-          "fonti": []
+          "fonti": [],
+          "copertura": "integrale"
         }
       ],
       "fonti": []
@@ -226,7 +235,8 @@
           "examined": true,
           "source_ref": "documento fornito dall'utente (esempio)",
           "data_fonte": "2026-12-10",
-          "fonti": []
+          "fonti": [],
+          "copertura": "integrale"
         }
       ],
       "fonti": []
@@ -246,7 +256,8 @@
           "examined": true,
           "source_ref": "documento fornito dall'utente (esempio)",
           "data_fonte": "2026-12-10",
-          "fonti": []
+          "fonti": [],
+          "copertura": "integrale"
         }
       ],
       "fonti": []
