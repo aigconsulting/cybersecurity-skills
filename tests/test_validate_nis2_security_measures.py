@@ -51,9 +51,14 @@ def missing(o, **kw):
 
 
 def no_data(s):
+    """Stato membro e ambito non noti: esito BLOCCATO, ma le dodici aree restano elencate (MANCANTE, con la loro lacuna)."""
     s["outcome"], s["outcome_reason"] = "BLOCCATO_DA_DATI", "Stato membro e soggetto coperto dalla scheda non indicati"
     missing(s["stato_membro"]); missing(s["ambito_scheda"])
-    for k in ("aree", "lacune", "documentazione_da_raccogliere", "fonti_da_consultare", "rinvii"):
+    s["lacune"] = []
+    for a in list(s["aree"]):
+        as_missing(s, a["id"])
+    s["outcome"], s["outcome_reason"] = "BLOCCATO_DA_DATI", "Stato membro e soggetto coperto dalla scheda non indicati"
+    for k in ("documentazione_da_raccogliere", "fonti_da_consultare"):
         s[k] = []
     s["questions"] = [q("q1", "In quale Stato membro opera il soggetto?", "stato_membro"),
                       q("q2", "Quali sistemi o quale soggetto copre la scheda?", "ambito_scheda")]
@@ -505,6 +510,145 @@ class Eval1Rules(unittest.TestCase):
         self.assertValid(only_name(base()))
         s = only_name(base()); s["outcome"], s["outcome_reason"] = "PARZIALE", "ambito ancora da chiarire con l'utente"
         self.assertRejected(s, "esito richiesto: BLOCCATO_DA_DATI")
+
+
+class Eval2Rules(unittest.TestCase):
+    """Regole allineate ai validatori dopo la seconda prova cieca (2026-12-11)."""
+    def errs(self, s):
+        return vsm.validate(s)
+
+    def assertRejected(self, s, fragment):
+        e = self.errs(s)
+        self.assertTrue(any(fragment in x for x in e), (fragment, e))
+
+    def assertValid(self, s):
+        self.assertEqual(self.errs(s), [])
+
+    # (a) resolves: una voce PROPOSTA non è un dato aperto; si cita la lacuna MANCANTE dell'area
+    def test_pasting_a_document_is_asked_through_the_gap_not_the_proposal(self):
+        s = as_missing(base(), "governance")
+        s["documentazione_da_raccogliere"].append({"id": "d1", "area_id": "governance", "descrizione": "politica di sicurezza",
+                                                   "origine": "proposto", "fonte_id": None, "riferimento_fonte": None,
+                                                   "status": "PROPOSTA", "note": "da riscontrare"})
+        s["questions"] = [q("q1", "Puoi incollare la politica di sicurezza?", "d1")]
+        self.assertRejected(s, "ha stato PROPOSTA")
+        s["questions"] = [q("q1", "Puoi incollare la politica di sicurezza?", "l_governance")]
+        self.assertValid(s)
+        s["questions"] = [q("q1", "Puoi incollare la politica di sicurezza?", "governance")]  # id dell'area MANCANTE
+        self.assertValid(s)
+
+    # (b) numero di domande: massimo 3, minimo min(3, dati essenziali aperti)
+    def test_question_count_cap_and_floor(self):
+        s = no_data(base())  # due dati essenziali aperti
+        self.assertValid(s)
+        s["questions"] = s["questions"][:1]
+        self.assertRejected(s, "servono almeno 2 domande")
+        s = no_data(base()); s["questions"] += [q("q3", "Hai la politica di sicurezza?", "l_governance"),
+                                                q("q4", "Hai la procedura sugli incidenti?", "l_gestione_incidenti")]
+        self.assertRejected(s, "massimo 3 domande")
+        s = no_data(base()); s["questions"].append(q("q3", "Hai la politica di sicurezza?", "l_governance"))
+        self.assertValid(s)
+        s = no_data(base()); s["stato_membro"].update(status="DICHIARATO", value="Italia", note=NOTE)  # un solo essenziale aperto
+        s["questions"] = s["questions"][1:]
+        self.assertValid(s)
+        s["questions"] = []
+        self.assertRejected(s, "servono almeno 1 domande")
+        self.assertValid(base())  # nessun essenziale aperto: nessuna domanda obbligatoria
+
+    # (c) resolves: nome del campo o id
+    def test_resolves_field_name_or_item_id(self):
+        s = no_data(base())
+        s["questions"].append(q("q3", "Hai la politica di sicurezza?", "governance"))      # id di un'area
+        self.assertValid(s)
+        s["questions"][2]["resolves"] = "area_inesistente"
+        self.assertRejected(s, "resolves deve essere l'id di un dato della scheda")
+        self.assertRejected(s, "dati aperti ammessi")
+
+    # (d) articoli e paragrafi solo nei campi di fonte
+    def test_paragraph_numbers_only_in_source_fields(self):
+        s = base(); ev = area(s, "governance")["evidenze"][0]
+        ev.update(copertura="estratto", note="estratto incollato: vale per il paragrafo 4.2", source_ref="politica di sicurezza, paragrafo 4.2")
+        self.assertRejected(s, "norma, articolo o allegato citato fuori da un campo di fonte")
+        ev["note"] = "estratto incollato: vale per la parte sulla cifratura dei dischi dei portatili"
+        self.assertValid(s)
+        s = base(); area(s, "governance")["evidenze"][0]["descrizione"] = "politica di sicurezza (art. 3)"
+        self.assertRejected(s, "citato fuori da un campo di fonte")
+
+    # (e) «consiglio» nei motivi di rifiuto e non coperto
+    def test_advice_nouns_tolerated_only_in_refusal_texts(self):
+        s = base()
+        s["not_covered"] = [{"topic": "consiglio su un prodotto", "reason": "nessuna skill copre la richiesta di una raccomandazione su un antivirus"}]
+        s["refused"] = [{"request": "consigliami un antivirus", "reason": "la skill non indica prodotti: richiesta di un consiglio rifiutata"}]
+        self.assertValid(partial(s, "un tema non coperto e una richiesta rifiutata restano aperti"))
+        s["refused"][0]["reason"] = "si consiglia un antivirus a pagamento"
+        self.assertRejected(s, "formula di conclusione")
+        s["refused"][0]["reason"] = "la skill non indica prodotti"
+        area(s, "governance")["note"] = "consiglio su un prodotto"
+        self.assertRejected(s, "formula di conclusione")
+
+    # (f) data_fonte: data del messaggio vietata, data del documento citata ammessa
+    def test_document_date_in_source_ref_is_allowed(self):
+        for ref in ("politica incollata nel messaggio, versione 2 del 2026-12-09", "politica stampata il 2026-12-09, incollata", "rapporto del 2026-12-09"):
+            s = base(); area(s, "governance")["evidenze"][0].update(source_ref=ref, data_fonte="2026-12-09")
+            self.assertValid(s)
+        for ref in ("estratto incollato nel messaggio del 2026-12-09", "estratto incollato il 09/12/2026"):
+            s = base(); area(s, "governance")["evidenze"][0].update(source_ref=ref, data_fonte="2026-12-09")
+            self.assertRejected(s, "data del messaggio")
+
+    # estratto parziale VERIFICATO: lacuna ammessa, con esito PARZIALE
+    def test_verified_extract_may_have_a_gap_describing_what_is_missing(self):
+        s = base(); ev = area(s, "crittografia")["evidenze"][0]
+        ev.update(copertura="estratto", note="estratto incollato: vale per la parte sulla cifratura dei dischi dei portatili")
+        s["lacune"].append({"id": "l_crittografia", "area_id": "crittografia", "descrizione": "i server di produzione non sono oggetto dell'estratto; il resto del rapporto non è stato incollato",
+                            "status": "MANCANTE", "note": None})
+        self.assertRejected(s, "outcome COMPLETO incompatibile")
+        self.assertValid(partial(s, "una lacuna resta aperta sull'estratto della crittografia"))
+
+    # esito BLOCCATO: le dodici aree comunque, mai vuote
+    def test_blocked_outcome_lists_the_twelve_areas(self):
+        s = no_data(base())
+        self.assertEqual(len(s["aree"]), 12)
+        self.assertValid(s)
+        s["aree"], s["lacune"] = [], []
+        self.assertRejected(s, "anche con esito BLOCCATO le dodici aree sono elencate")
+        s = no_data(base()); s["aree"] = s["aree"][:5]
+        self.assertRejected(s, "servono tutte e dodici le aree")
+        # con Stato membro NON_APPLICABILE le aree restano vuote
+        s = no_data(base()); missing(s["stato_membro"], status="NON_APPLICABILE", note="sede e attività fuori dall'Unione, dichiarato nel messaggio del 2026-12-11")
+        for k in ("aree", "lacune", "documentazione_da_raccogliere", "fonti_da_consultare", "questions"):
+            s[k] = []
+        s["outcome"], s["outcome_reason"] = "PARZIALE", "la skill non si applica: soggetto fuori dall'Unione"
+        self.assertValid(s)
+
+    # affermazioni opposte di consulenti senza documenti: DA_CONFERMARE, non CONFLITTO_FONTI
+    def test_opposite_consultants_without_documents_are_da_confermare(self):
+        s = as_missing(base(), "continuita_operativa")
+        a = area(s, "continuita_operativa")
+        a.update(status="DA_CONFERMARE", note="un consulente dice che il backup è a posto, un altro no: nessun documento ricevuto")
+        s["lacune"][-1].update(status="DA_CONFERMARE", descrizione="nessun documento sul backup", note="due versioni opposte, senza documenti")
+        self.assertValid(s)
+        a.update(status="CONFLITTO_FONTI", note=None, fonti=[
+            {"source_ref": "consulente A", "examined": False, "data_fonte": None, "riportato": "il backup è a posto"},
+            {"source_ref": "consulente B", "examined": False, "data_fonte": None, "riportato": "il backup non è a posto"}])
+        self.assertRejected(s, "una fonte in conflitto deve essere esaminata")
+
+    # Stato membro: dichiarazione espressa, forma societaria da sola, un soggetto in due Stati
+    def test_declared_italy_may_name_italian_sources_company_form_alone_may_not(self):
+        s = base(); self.assertEqual(s["stato_membro"]["status"], "DICHIARATO")
+        s["fonti_da_consultare"][1]["descrizione"] = "atto di recepimento su Normattiva, parti sulle misure"
+        self.assertValid(s)
+        s = no_data(base()); self.assertEqual(s["stato_membro"]["status"], "MANCANTE")  # «S.r.l.» da solo
+        s["fonti_da_consultare"] = base()["fonti_da_consultare"]
+        s["fonti_da_consultare"][1]["descrizione"] = "atto di recepimento su Normattiva, parti sulle misure"
+        self.assertRejected(s, "nome di fonte o autorità italiana")
+
+    def test_one_subject_in_two_states_asks_which_state(self):
+        s = no_data(base())
+        missing(s["stato_membro"], status="DA_CONFERMARE", note="un solo soggetto con sedi in due Stati membri: la scheda va riferita a uno Stato")
+        s["questions"][0] = q("q1", "Per quale Stato vuoi la scheda?", "stato_membro")
+        self.assertValid(s)
+        s["questions"].reverse()
+        self.assertRejected(s, "la prima domanda deve riguardarlo")
 
 
 if __name__ == "__main__":
