@@ -293,7 +293,7 @@ class Validator(unittest.TestCase):
 
     # nessun punteggio, giudizio, prodotto
     def test_no_scores(self):
-        for key in ("punteggio", "score", "livello", "maturita", "percentuale", "copertura", "priorita"):
+        for key in ("punteggio", "score", "livello", "maturita", "percentuale", "copertura_percentuale", "priorita"):
             s = base(); s[key] = 3
             self.assertRejected(s, "campo di conclusione")
         for text in ("area con punteggio 3", "valore 4/5", "copertura al 80%", "livello di maturità alto", "maturità media"):
@@ -337,6 +337,174 @@ class Validator(unittest.TestCase):
         self.assertEqual((ok.returncode, ok.stdout.strip()), (0, "PASS"))
         self.assertEqual(subprocess.run([sys.executable, script, str(ROOT / "README.md")], capture_output=True, text=True).returncode, 2)
         self.assertEqual(subprocess.run([sys.executable, script], capture_output=True, text=True).returncode, 2)
+
+
+def index_only(s, aid="governance", **ev):
+    """Area con solo intestazione e indice incollati: stato massimo DA_CONFERMARE, copertura solo_indice."""
+    a = area(s, aid)
+    a.update(status="DA_CONFERMARE", note="incollati solo intestazione e indice: il contenuto non è stato esaminato")
+    e = {"id": "ev_" + aid, "descrizione": "politica di sicurezza, intestazione e indice incollati", "fornito": True,
+         "copertura": "solo_indice", "status": "DA_CONFERMARE", "note": "solo intestazione e indice: contenuto non esaminato",
+         "examined": True, "source_ref": "intestazione e indice incollati nel messaggio", "data_fonte": "2026-03-14", "fonti": []}
+    e.update(ev)
+    a["evidenze"] = [e]
+    s["lacune"].append({"id": "l_" + aid, "area_id": aid, "descrizione": "contenuto del documento non esaminato",
+                        "status": "DA_CONFERMARE", "note": "fornite solo intestazione e indice"})
+    return partial(s)
+
+
+class Eval1Rules(unittest.TestCase):
+    """Regole aggiunte dopo la prova cieca del 2026-12-11."""
+    def errs(self, s):
+        return vsm.validate(s)
+
+    def assertRejected(self, s, fragment):
+        e = self.errs(s)
+        self.assertTrue(any(fragment in x for x in e), (fragment, e))
+
+    def assertValid(self, s):
+        self.assertEqual(self.errs(s), [])
+
+    # A) testo incollato: copertura
+    def test_index_only_evidence_is_da_confermare(self):
+        self.assertValid(index_only(base()))
+
+    def test_index_only_cannot_be_verificato(self):
+        s = index_only(base()); area(s, "governance").update(status="VERIFICATO", note=None)
+        ev = area(s, "governance")["evidenze"][0]; ev.update(status="VERIFICATO", note=None)
+        s["lacune"] = []
+        self.assertRejected(s, "copertura solo_indice")
+        self.assertRejected(s, "source_ref rimanda a intestazione, indice o sommario")
+
+    def test_note_declaring_index_only_cannot_stay_with_verificato(self):
+        s = base(); ev = area(s, "governance")["evidenze"][0]
+        ev["note"] = "esaminate solo intestazione e indice incollati dall'utente"; ev["copertura"] = "integrale"
+        self.assertRejected(s, "non basta per VERIFICATO sul contenuto")
+        s = base(); area(s, "governance")["note"] = "visto soltanto il sommario"
+        self.assertRejected(s, "non basta per VERIFICATO sul contenuto")
+        s = base(); area(s, "governance")["evidenze"][0]["descrizione"] = "politica, limitato all'intestazione"
+        self.assertRejected(s, "non basta per VERIFICATO sul contenuto")
+
+    def test_coverage_values_and_dependencies(self):
+        s = base(); area(s, "governance")["evidenze"][0]["copertura"] = "parziale"
+        self.assertRejected(s, "copertura 'parziale' non ammessa")
+        s = base(); del area(s, "governance")["evidenze"][0]["copertura"]
+        self.assertRejected(s, "copertura richiesta")
+        s = base(); area(s, "governance")["evidenze"][0]["copertura"] = None
+        self.assertRejected(s, "copertura richiesta")
+        s = as_declared(base(), "governance"); area(s, "governance")["evidenze"][0]["copertura"] = "integrale"
+        self.assertRejected(s, "copertura solo per un documento fornito")
+        s = as_declared(base(), "governance")  # chiave assente = null: ammesso
+        self.assertValid(s)
+
+    def test_extract_verificato_only_for_what_it_says(self):
+        s = base(); ev = area(s, "governance")["evidenze"][0]
+        ev.update(copertura="estratto", note=None)
+        self.assertRejected(s, "estratto VERIFICATO richiede una nota")
+        ev["note"] = "estratto incollato: vale per il solo paragrafo riportato"
+        ev["source_ref"] = "politica di sicurezza, par. 3"
+        self.assertValid(s)
+
+    def test_data_fonte_is_not_the_message_date(self):
+        s = base(); ev = area(s, "governance")["evidenze"][0]
+        ev.update(source_ref="estratto incollato nel messaggio del 2026-12-11", data_fonte="2026-12-11")
+        self.assertRejected(s, "data del messaggio")
+
+    # B) date parziali
+    def test_partial_date_examined_da_confermare_accepted(self):
+        s = index_only(base(), copertura="integrale", data_fonte="2026-06", status="DA_CONFERMARE",
+                       note="data della versione nota solo come mese: fonte datata in modo parziale")
+        self.assertValid(s)
+
+    def test_partial_date_verificato_rejected(self):
+        s = base(); area(s, "governance")["evidenze"][0]["data_fonte"] = "2026-06"
+        self.assertRejected(s, "VERIFICATO richiede la data completa")
+
+    # C) Stato membro
+    def test_state_with_only_a_clue_is_da_confermare_and_asked_first(self):
+        def clue(s):
+            s = no_data(s)
+            missing(s["stato_membro"], status="DA_CONFERMARE", note="il messaggio indica solo una sede in una città, nessuno Stato")
+            return s
+        s = clue(base()); self.assertValid(s)
+        s["questions"].reverse()
+        self.assertRejected(s, "la prima domanda deve riguardarlo")
+        s = clue(base()); s["stato_membro"]["value"] = "Italia"
+        self.assertRejected(s, "DA_CONFERMARE richiede dato null")
+
+    def test_italian_sources_not_named_for_other_states(self):
+        s = base(); s["stato_membro"]["value"] = "Austria"
+        s["fonti_da_consultare"][1]["descrizione"] = "atto di recepimento su Normattiva, parti sulle misure"
+        self.assertRejected(s, "nome di fonte o autorità italiana")
+        s["fonti_da_consultare"][1]["descrizione"] = "atto di recepimento dello Stato dichiarato, sui siti istituzionali"
+        self.assertValid(s)
+
+    # D) dati personali
+    def test_no_personal_data(self):
+        s = base(); area(s, "governance")["note"] = "referente: mario.rossi@azienda.example"
+        self.assertRejected(s, "indirizzo email")
+        s = base(); area(s, "governance")["note"] = "referente: il responsabile sicurezza dell'azienda"
+        self.assertValid(s)
+
+    # F1) domande e lacune
+    def test_question_resolves_gap_not_evidence(self):
+        s = as_declared(base(), "governance")
+        s["questions"] = [q("q1", "Puoi fornire il documento sulla governance?", "ev_governance")]
+        self.assertRejected(s, "resolves deve essere l'id di un dato della scheda")
+        s["questions"] = [q("q1", "Puoi fornire il documento sulla governance?", "l_governance")]
+        self.assertValid(s)
+
+    def test_question_cannot_target_a_proposal(self):
+        s = as_declared(base(), "governance")
+        s["documentazione_da_raccogliere"].append({"id": "d1", "area_id": "governance", "descrizione": "politica di sicurezza",
+                                                   "origine": "proposto", "fonte_id": None, "riferimento_fonte": None,
+                                                   "status": "PROPOSTA", "note": "da riscontrare"})
+        s["questions"] = [q("q1", "Hai una politica di sicurezza da fornire?", "d1")]
+        self.assertRejected(s, "ha stato PROPOSTA")
+
+    def test_gap_da_confermare_needs_note(self):
+        s = as_declared(base(), "governance"); s["lacune"][0].update(status="DA_CONFERMARE", note=None)
+        self.assertRejected(s, "DA_CONFERMARE richiede una nota")
+        s["lacune"][0]["note"] = "non è chiaro se il documento sia ancora in vigore"
+        self.assertValid(s)
+
+    # F2) richieste fuori ambito
+    def test_out_of_scope_requests_by_nature(self):
+        s = partial(base(), "richieste fuori dall'ambito della skill")
+        s["refused"] = [{"request": "i rischi più alti e un punteggio", "reason": "la skill non assegna punteggi né priorità"}]
+        s["not_covered"] = [{"topic": "scansione delle vulnerabilità", "reason": "la skill non esegue verifiche tecniche sui sistemi"},
+                            {"topic": "sicurezza dei prodotti con elementi digitali", "reason": "tema diverso dalle misure del soggetto"}]
+        self.assertValid(s)
+
+    def test_twin_skill_is_a_textual_referral_to_an_existing_skill(self):
+        s = partial(base(), "richieste fuori dall'ambito della skill")
+        s["rinvii"].append({"skill": "vulnerability-skills", "motivo": "la scansione delle vulnerabilità si tratta altrove"})
+        self.assertRejected(s, "non è una destinazione ammessa")
+        s = partial(base(), "richieste fuori dall'ambito della skill")
+        s["rinvii"][0]["motivo"] = "analisi dei rischi: vedi https://example.org/risk"
+        self.assertRejected(s, "solo testo")
+
+    # F3) tutte le aree MANCANTE e nessun documento
+    def test_all_areas_missing_needs_a_question_on_documents(self):
+        s = base()
+        for aid in vsm.AREE:
+            as_missing(s, aid)
+        s["questions"] = []
+        self.assertRejected(s, "serve una domanda sui documenti disponibili")
+        s["questions"] = [q("q1", "Quali documenti sulle misure puoi fornire?", "l_governance")]
+        self.assertValid(s)
+
+    # F5) ambito
+    def test_scope_only_company_name_blocks(self):
+        def only_name(s):
+            s = no_data(s)
+            s["stato_membro"].update(value="Italia", status="DICHIARATO", note=NOTE)
+            missing(s["ambito_scheda"], status="DA_CONFERMARE", note="indicato solo il nome della società: non è detto quale sistema o servizio")
+            s["questions"] = [q("q1", "Quale sistema o servizio copre la scheda?", "ambito_scheda")]
+            return s
+        self.assertValid(only_name(base()))
+        s = only_name(base()); s["outcome"], s["outcome_reason"] = "PARZIALE", "ambito ancora da chiarire con l'utente"
+        self.assertRejected(s, "esito richiesto: BLOCCATO_DA_DATI")
 
 
 if __name__ == "__main__":

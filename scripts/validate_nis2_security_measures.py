@@ -9,7 +9,9 @@ Controlla struttura (chiavi esatte, null al posto dei segnaposto), stati del voc
 MANCANTE senza evidenze), lacune come assenza di evidenza e documentazione da raccogliere con
 riferimenti esistenti, fonti per categoria, rinvio testuale a risk-management-skills, esito
 determinato dalle regole, assenza di punteggi, giudizi di adeguatezza, prodotti, norme, soglie e
-importi a memoria. NON valuta l'adeguatezza delle misure e NON verifica che documenti e fonti
+importi a memoria. Ogni evidenza esaminata dichiara la `copertura` del documento (integrale, estratto,
+solo_indice): con solo_indice (intestazione, indice o sommario) lo stato massimo è DA_CONFERMARE; la
+data della fonte è completa per VERIFICATO (parziale solo con DA_CONFERMARE). NON valuta l'adeguatezza delle misure e NON verifica che documenti e fonti
 esistano o dicano quanto riportato.
 """
 import pathlib, sys
@@ -49,6 +51,8 @@ FACT_STATUSES = {"VERIFICATO", "DICHIARATO", "MANCANTE", "DA_CONFERMARE", "NON_V
 AREA_KEYS = {"id", "etichetta", "status", "note", "evidenze", "fonti"}
 AREA_STATUSES = {"VERIFICATO", "DICHIARATO", "MANCANTE", "DA_CONFERMARE", "NON_VERIFICABILE", "CONFLITTO_FONTI", "NON_APPLICABILE"}
 EVID_KEYS = {"id", "descrizione", "fornito"} | vc.META
+EVID_OPTIONAL = {"copertura"}  # se assente vale null (schede della versione precedente)
+COPERTURE = {"integrale", "estratto", "solo_indice"}
 EVID_STATUSES = {"VERIFICATO", "DICHIARATO", "DA_CONFERMARE", "NON_VERIFICABILE"}
 LACUNA_KEYS = {"id", "area_id", "descrizione", "status", "note"}
 DOC_KEYS = {"id", "area_id", "descrizione", "origine", "fonte_id", "riferimento_fonte", "status", "note"}
@@ -58,7 +62,7 @@ VENDORS = ("microsoft|cisco|fortinet|palo alto|check point|crowdstrike|sentinelo
            "trend micro|kaspersky|symantec|mcafee|qradar|wazuh|nessus|tenable|qualys|rapid7|veeam|vmware|azure|aws|"
            "amazon|google|oracle|ibm|elastic|snort|darktrace|zscaler|cloudflare")
 EXTRA_KEY_PARTS = ("prodott", "vendor", "fornitore_consigliato", "soluzion", "tool", "strumento", "benchmark",
-                   "percentuale", "copertura", "priorita")
+                   "percentuale", "copertura_", "priorita")
 EXTRA_ASSERTIVE = [
     rf"\b({VENDORS})\b",
     r"\b(adottare|acquistare|installare|implementare|introdurre|attivare|scegliere|utilizzare|usare)\s+(un|una|il|lo|la|l')?\s*"
@@ -123,6 +127,8 @@ def validate(doc):
         if s not in AREA_STATUSES:
             errs.append(f"{lab}: stato {s} non ammesso (ammessi: {', '.join(sorted(AREA_STATUSES))})")
         vc.opt_text(a.get("note"), f"{lab}: note", errs)
+        if s == "VERIFICATO":
+            vc.check_not_index_only([("note", a.get("note"))], lab, errs)
         if s in ("DICHIARATO", "DA_CONFERMARE", "NON_VERIFICABILE", "NON_APPLICABILE") and a.get("note") is None:
             errs.append(f"{lab}: {s} richiede una nota (messaggio dell'utente con data, o motivo)")
         if s == "CONFLITTO_FONTI":
@@ -135,7 +141,9 @@ def validate(doc):
             continue
         for j, e in enumerate(evs, 1):
             elab = f"{lab}, evidenza {j}"
-            if not vc.keys_exact(e, EVID_KEYS, elab, errs):
+            if isinstance(e, dict) and "copertura" not in e:
+                e = {**e, "copertura": None}
+            if not vc.keys_exact(e, EVID_KEYS | EVID_OPTIONAL, elab, errs):
                 continue
             if vc.is_placeholder(e.get("descrizione")):
                 errs.append(f"{elab}: descrizione reale richiesta (descrizione del documento, non il suo contenuto)")
@@ -143,6 +151,19 @@ def validate(doc):
                 errs.append(f"{elab}: fornito deve essere true o false")
             vc.check_meta(e, elab, errs, EVID_STATUSES, True, value_needs_value=False)
             es = e.get("status")
+            cop = e.get("copertura")
+            if cop is not None and cop not in COPERTURE:
+                errs.append(f"{elab}: copertura '{cop}' non ammessa (ammesse: {', '.join(sorted(COPERTURE))} oppure null)")
+            elif cop is not None and e.get("fornito") is not True:
+                errs.append(f"{elab}: copertura solo per un documento fornito (fornito true): un documento non ricevuto non ha copertura")
+            if e.get("examined") is True and cop is None:
+                errs.append(f"{elab}: documento esaminato: copertura richiesta (integrale, estratto o solo_indice)")
+            if cop == "solo_indice" and es not in ("DA_CONFERMARE", "NON_VERIFICABILE"):
+                errs.append(f"{elab}: copertura solo_indice (intestazione, indice o sommario): lo stato massimo è DA_CONFERMARE, non {es}")
+            if cop == "estratto" and es == "VERIFICATO" and e.get("note") is None:
+                errs.append(f"{elab}: estratto VERIFICATO richiede una nota che dica che cosa copre l'estratto (vale solo per ciò che il testo dice)")
+            if es == "VERIFICATO":
+                vc.check_not_index_only([("descrizione", e.get("descrizione"))], elab, errs)
             if e.get("fornito") is False and (es == "VERIFICATO" or e.get("examined") is True):
                 errs.append(f"{elab}: documento non fornito: non può essere esaminato né VERIFICATO")
             if e.get("fornito") is True and es == "DICHIARATO":
@@ -206,6 +227,16 @@ def validate(doc):
     for aid, s in area_status.items():
         targets.setdefault(aid, s)
     vc.check_questions(doc["questions"], targets, [] if na_state else ["stato_membro", "ambito_scheda"], errs)
+    vc.check_state_names(facts["stato_membro"].get("value"),
+                         [(f"fonte {i}: descrizione", f.get("descrizione")) for i, f in enumerate(doc["fonti_da_consultare"], 1) if isinstance(f, dict)] +
+                         [(f"documentazione {i}: descrizione", d.get("descrizione")) for i, d in enumerate(doc["documentazione_da_raccogliere"], 1) if isinstance(d, dict)],
+                         errs)
+    gap_ids = {l.get("id") for l in doc["lacune"] if isinstance(l, dict)} | set(area_status)
+    if (aree and not na_state and st["stato_membro"] in vc.KNOWN and st["ambito_scheda"] in vc.KNOWN
+            and area_status and all(v in ("MANCANTE", "NON_APPLICABILE") for v in area_status.values())
+            and not any(isinstance(x, dict) and x.get("resolves") in gap_ids for x in doc["questions"])):
+        errs.append("questions: nessuna area ha evidenza (tutte MANCANTE o NON_APPLICABILE) e nessun documento: serve una domanda sui documenti disponibili "
+                    "(resolves: id di una lacuna o di un'area)")
     vc.check_aux(doc, RINVII, SELF, errs)
     if aree and not na_state and not any(isinstance(r, dict) and r.get("skill") == RISK_SKILL for r in doc["rinvii"]):
         errs.append(f"rinvii: l'analisi dei rischi resta fuori: serve il rinvio testuale a {RISK_SKILL}")
