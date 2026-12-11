@@ -7,7 +7,9 @@ Controlla struttura (chiavi esatte, null al posto dei segnaposto), stati del voc
 0.4.0, coerenza fra stato ed evidenza (VERIFICATO solo con fonte esaminata e datata; DICHIARATO con
 riferimento; CONFLITTO_FONTI con due fonti distinte), fonti da consultare per CATEGORIA, dimensione
 solo dichiarata (mai calcolata), esito determinato dalle regole, assenza di conclusioni sull'ambito,
-sulla categoria di soggetto, di norme, soglie, importi e termini citati a memoria. NON valuta se il
+sulla categoria di soggetto, di norme, soglie, importi e termini citati a memoria, di cifre sulla
+dimensione e di dati personali di persone fisiche. Con Stato membro non dichiarato come Italia le fonti
+restano per categoria, senza nominare fonti o autorità italiane. NON valuta se il
 soggetto rientri nella direttiva e NON verifica che le fonti esistano o dicano quanto riportato.
 """
 import pathlib, re, sys
@@ -64,6 +66,10 @@ def validate(doc):
     dim = facts["dimensione"].get("value")
     if isinstance(dim, str) and re.search(r"\d", dim):
         errs.append("dimensione: value è la categoria dichiarata dall'utente, senza cifre: la skill non calcola né confronta la dimensione")
+    dnote = facts["dimensione"].get("note")
+    if isinstance(dnote, str) and re.search(r"\d", re.sub(r"\b\d{4}-\d{2}-\d{2}\b", "", dnote)):
+        errs.append("dimensione: note senza cifre (la scheda non contiene numeri di dipendenti, fatturato o bilancio: se l'utente dà cifre senza categoria, "
+                    "la dimensione è MANCANTE e si chiede la categoria dichiarata)")
 
     # attività dichiarate
     for i, a in enumerate(doc["attivita"], 1):
@@ -92,6 +98,9 @@ def validate(doc):
     na_state = facts["stato_membro"].get("status") == "NON_APPLICABILE"
     vc.check_questions(doc["questions"], targets, [] if na_state else list(FATTI) + ["attivita"], errs)
     vc.check_aux(doc, RINVII, SELF, errs)
+    vc.check_state_names(facts["stato_membro"].get("value"),
+                         [(f"fonte {i}: descrizione", f.get("descrizione")) for i, f in enumerate(doc["fonti_da_consultare"], 1) if isinstance(f, dict)],
+                         errs)
 
     # esito
     st = {k: facts[k].get("status") for k in FATTI}

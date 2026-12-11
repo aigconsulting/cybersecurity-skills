@@ -337,5 +337,132 @@ class Validator(unittest.TestCase):
         self.assertEqual(subprocess.run([sys.executable, script], capture_output=True, text=True).returncode, 2)
 
 
+class Eval1Rules(unittest.TestCase):
+    """Regole aggiunte dopo la prova cieca del 2026-12-11."""
+    def errs(self, s):
+        return vsc.validate(s)
+
+    def assertRejected(self, s, fragment):
+        e = self.errs(s)
+        self.assertTrue(any(fragment in x for x in e), (fragment, e))
+
+    def assertValid(self, s):
+        self.assertEqual(self.errs(s), [])
+
+    @staticmethod
+    def clue(s):
+        """Stato membro solo indiziato dalla sede in una città: DA_CONFERMARE, prima domanda sullo Stato."""
+        s = partial(s, "Stato membro da confermare: la sede in una città non basta")
+        s["outcome"] = "BLOCCATO_DA_DATI"
+        missing(s["stato_membro"], status="DA_CONFERMARE", note="il messaggio del 2026-12-11 indica solo una sede in una città, nessuno Stato")
+        s["fonti_da_consultare"] = []
+        s["questions"] = [q("q1", "In quale Stato membro opera il soggetto?", "stato_membro")]
+        return s
+
+    # C) Stato membro
+    def test_state_clue_is_da_confermare_with_first_question(self):
+        self.assertValid(self.clue(base()))
+        s = self.clue(base()); s["stato_membro"]["value"] = "Italia"
+        self.assertRejected(s, "DA_CONFERMARE richiede dato null")
+        s = self.clue(base()); missing(s["dimensione"])
+        s["questions"].insert(0, q("q0", "Quale categoria di dimensione dichiara?", "dimensione"))
+        self.assertRejected(s, "la prima domanda deve riguardarlo")
+
+    def test_state_clue_without_note_rejected(self):
+        s = self.clue(base()); s["stato_membro"]["note"] = None
+        self.assertRejected(s, "DA_CONFERMARE richiede una nota")
+
+    def test_sources_do_not_name_italian_authorities_while_state_is_open(self):
+        s = self.clue(base())
+        s["fonti_da_consultare"] = base()["fonti_da_consultare"]
+        s["fonti_da_consultare"][1]["descrizione"] = "atto di recepimento su Normattiva"
+        s["outcome"] = "BLOCCATO_DA_DATI"
+        self.assertRejected(s, "nome di fonte o autorità italiana")
+        s["fonti_da_consultare"][1]["descrizione"] = "atto di recepimento dello Stato dichiarato"
+        self.assertFalse(any("nome di fonte" in x for x in self.errs(s)))
+
+    # D) cifre senza categoria
+    def test_figures_without_category_dimension_is_missing_and_asked(self):
+        s = partial(base(), "la categoria di dimensione non è dichiarata")
+        missing(s["dimensione"])
+        s["questions"] = [q("q1", "Quale categoria di dimensione dichiara per la società?", "dimensione")]
+        self.assertValid(s)
+        s["dimensione"]["note"] = "l'utente cita 48 addetti ma non una categoria"
+        self.assertRejected(s, "non ammessa")
+        s["dimensione"]["note"] = "l'utente cita 15 milioni di fatturato"
+        self.assertRejected(s, "non ammessa")
+        s["dimensione"]["note"] = "l'utente cita il numero di dipendenti 48"
+        self.assertRejected(s, "note senza cifre")
+        s = base(); s["dimensione"]["value"] = "48 addetti"
+        self.assertRejected(s, "senza cifre")
+
+    # D) contraddizione sui fatti
+    def test_user_contradiction_on_a_fact_is_da_confermare(self):
+        s = partial(base(), "la dimensione è contraddittoria nel messaggio")
+        missing(s["dimensione"], status="DA_CONFERMARE", note="l'utente dichiara prima una categoria, poi un'altra riferita al commercialista")
+        s["questions"] = [q("q1", "Quale categoria di dimensione va dichiarata?", "dimensione")]
+        self.assertValid(s)
+        s["dimensione"]["value"] = "media impresa"
+        self.assertRejected(s, "DA_CONFERMARE richiede dato null")
+
+    # D) soggetto multi-entità
+    def test_multi_entity_one_card_asks_which_subject(self):
+        s = partial(base(), "il soggetto a cui riferire la scheda non è stato scelto")
+        missing(s["tipologia_soggetto"], status="DA_CONFERMARE",
+                note="il messaggio cita una capogruppo all'estero e una filiale: la scheda riguarda un solo soggetto")
+        s["questions"] = [q("q1", "A quale soggetto va riferita la scheda?", "tipologia_soggetto")]
+        self.assertValid(s)
+        s["questions"][0]["text"] = "A quale soggetto va riferita la scheda? E per quale Stato?"
+        self.assertRejected(s, "un punto interrogativo")
+
+    # D) NON_APPLICABILE
+    def na(self, s):
+        s = partial(s, "l'utente dichiara di non operare nell'Unione")
+        missing(s["stato_membro"], status="NON_APPLICABILE", note="sede e data center fuori dall'Unione, dichiarato nel messaggio del 2026-12-11")
+        s["attivita"], s["fonti_da_consultare"], s["questions"] = [], [], []
+        return s
+
+    def test_not_applicable_keeps_declared_sector_and_allows_referrals(self):
+        s = self.na(base())
+        s["rinvii"] = [{"skill": "GDPR-skills/gdpr-scope-roles", "motivo": "il rappresentante ai fini del regolamento sulla protezione dei dati è un tema distinto"}]
+        s["not_covered"] = [{"topic": "rilevanza dei clienti nell'Unione per un soggetto fuori dall'Unione", "reason": "nessuna skill copre il tema"}]
+        self.assertValid(s)
+        s = self.na(base()); missing(s["settore"]); missing(s["tipologia_soggetto"])
+        self.assertValid(s)
+        s = self.na(base()); s["questions"] = [q("q1", "Quale categoria di dimensione dichiara?", "dimensione")]
+        self.assertRejected(s, "questions deve essere vuoto")
+        s = self.na(base()); s["attivita"] = base()["attivita"]
+        self.assertRejected(s, "attivita deve essere vuoto")
+
+    # D) dati personali
+    def test_no_personal_data_of_natural_persons(self):
+        s = base(); s["attivita"][0]["descrizione"] = "referente commerciale: mario.rossi@azienda.example"
+        self.assertRejected(s, "indirizzo email")
+        s = base(); s["attivita"][0]["descrizione"] = "recapito del referente 347 1234567"
+        self.assertRejected(s, "numero di telefono")
+        s = base(); s["attivita"][0]["descrizione"] = "referente commerciale: il responsabile IT di Calorneta Energia S.p.A."
+        self.assertValid(s)
+
+    # A/B) testo incollato e date
+    def test_pasted_extract_partial_date_is_da_confermare(self):
+        s = partial(base(), "la data della visura è solo parziale")
+        missing(s["settore"], status="DA_CONFERMARE", examined=True, source_ref="visura incollata, estratto", data_fonte="2026-11",
+                note="data della visura nota solo come mese: la fonte è esaminata ma non datata per intero")
+        s["questions"] = [q("q1", "Qual è la data completa della visura?", "settore")]
+        self.assertValid(s)
+        s = base(); s["settore"]["data_fonte"] = "2026-11"
+        self.assertRejected(s, "VERIFICATO richiede la data completa")
+
+    def test_pasted_index_only_is_not_verified(self):
+        s = base(); s["settore"]["note"] = "letti solo l'intestazione e l'indice dell'atto incollato"
+        self.assertRejected(s, "non basta per VERIFICATO sul contenuto")
+        s = base(); s["settore"]["note"] = "attività prevalente letta nell'estratto di visura incollato (paragrafo sull'attività)"
+        self.assertValid(s)
+
+    def test_source_date_is_not_the_message_date(self):
+        s = base(); s["settore"].update(source_ref="visura incollata nel messaggio del 2026-12-11", data_fonte="2026-12-11")
+        self.assertRejected(s, "data del messaggio")
+
+
 if __name__ == "__main__":
     unittest.main()
