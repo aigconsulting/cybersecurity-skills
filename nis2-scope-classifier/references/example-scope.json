@@ -1,0 +1,68 @@
+{
+  "scheda_version": "1.0",
+  "request_summary": "Scheda di lavoro sull'ambito NIS2 per una società che dichiara di operare in Italia; i dati sono inventati.",
+  "outcome": "COMPLETO",
+  "outcome_reason": null,
+  "stato_membro": {
+    "value": "Italia", "status": "DICHIARATO",
+    "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+    "examined": false, "source_ref": null, "data_fonte": null, "fonti": []
+  },
+  "settore": {
+    "value": "servizi digitali di calcolo in cloud", "status": "VERIFICATO",
+    "note": "descrizione dell'attività letta nel documento societario fornito ed esaminato",
+    "examined": true, "source_ref": "visura societaria fornita dall'utente (esempio)", "data_fonte": "2026-12-10", "fonti": []
+  },
+  "tipologia_soggetto": {
+    "value": "fornitore di servizi cloud", "status": "DICHIARATO",
+    "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+    "examined": false, "source_ref": null, "data_fonte": null, "fonti": []
+  },
+  "dimensione": {
+    "value": "media impresa", "status": "DICHIARATO",
+    "note": "categoria dichiarata dall'utente nel messaggio del 2026-12-11; la skill non la calcola",
+    "examined": false, "source_ref": null, "data_fonte": null, "fonti": []
+  },
+  "attivita": [
+    {
+      "id": "att1", "descrizione": "erogazione di servizi di calcolo in cloud a clienti aziendali",
+      "status": "DICHIARATO", "note": "dichiarata nel messaggio dell'utente del 2026-12-11",
+      "examined": false, "source_ref": null, "data_fonte": null, "fonti": []
+    }
+  ],
+  "fonti_da_consultare": [
+    {
+      "id": "f1", "categoria": "testo_direttiva",
+      "descrizione": "testo vigente della direttiva NIS2 in EUR-Lex, nelle parti sui settori e sulle tipologie di soggetto",
+      "status": "VERIFICATO", "note": null, "examined": true,
+      "source_ref": "EUR-Lex, testo della direttiva (esempio)", "data_fonte": "2026-12-11",
+      "riferimento_fonte": "sezione sui settori ad alta criticità, voce delle infrastrutture digitali (esempio)", "fonti": []
+    },
+    {
+      "id": "f2", "categoria": "atto_recepimento",
+      "descrizione": "atto nazionale di recepimento nella versione vigente, nelle parti sull'ambito e sulle definizioni",
+      "status": "VERIFICATO", "note": null, "examined": true,
+      "source_ref": "Normattiva, atto di recepimento in versione vigente (esempio)", "data_fonte": "2026-12-11",
+      "riferimento_fonte": "parti sull'ambito di applicazione (esempio)", "fonti": []
+    },
+    {
+      "id": "f3", "categoria": "provvedimenti_autorita",
+      "descrizione": "provvedimenti e istruzioni dell'autorità nazionale competente sulla identificazione dei soggetti",
+      "status": "VERIFICATO", "note": null, "examined": true,
+      "source_ref": "sito dell'autorità nazionale competente, sezione sui provvedimenti (esempio)", "data_fonte": "2026-12-11",
+      "riferimento_fonte": "pagina sulle istruzioni per i soggetti (esempio)", "fonti": []
+    },
+    {
+      "id": "f4", "categoria": "elenchi_ufficiali",
+      "descrizione": "elenchi ufficiali dei soggetti, se pubblicati dall'autorità",
+      "status": "NON_APPLICABILE", "note": "l'utente dichiara nel messaggio del 2026-12-11 che non risulta alcun elenco consultabile",
+      "examined": false, "source_ref": null, "data_fonte": null, "riferimento_fonte": null, "fonti": []
+    }
+  ],
+  "questions": [],
+  "rinvii": [
+    {"skill": "nis2-security-measures", "motivo": "le misure di gestione del rischio si trattano nella scheda dedicata"}
+  ],
+  "not_covered": [],
+  "refused": []
+}

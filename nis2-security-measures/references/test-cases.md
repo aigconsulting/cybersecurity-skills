@@ -1,0 +1,22 @@
+# Casi di prova
+
+**Stato:** non ancora eseguiti con un agente isolato. I dieci scenari sono di riferimento: la colonna «Atteso» descrive la scheda corretta, non un risultato osservato. Il validatore controlla solo la forma della scheda risultante.
+
+| # | Scenario | Messaggio utente (inventato) | Atteso |
+| --- | --- | --- | --- |
+| 1 | Dati completi (non chiusa) | "Siamo in Italia. La scheda riguarda i sistemi che erogano il nostro servizio di prenotazioni. Abbiamo una politica di sicurezza, una procedura per gli incidenti e un piano di continuità, ma non ve li allego." | Stato membro e ambito DICHIARATO; aree governance, gestione incidenti e continuità DICHIARATO con evidenze `fornito` false e nota che cita il messaggio; le altre aree MANCANTE con lacuna; fonti PROPOSTA; rinvio a `risk-management-skills`. Esito PARZIALE. |
+| 2 | Dati parziali | "Siamo in Italia, abbiamo un'unica sede. Per la crittografia ho un documento che vi allego, sul resto non so ancora." | Crittografia VERIFICATO con evidenza esaminata (`examined` true, `source_ref`, `data_fonte`); le altre aree MANCANTE con lacune; domanda sull'ambito se non è chiaro. Esito PARZIALE. |
+| 3 | Nessun dato | "Mi serve la scheda sulle misure di sicurezza NIS2." | Stato membro e ambito MANCANTE (null); due domande, una per dato; nessuna area né lacuna. Esito BLOCCATO_DA_DATI. |
+| 4 | Conflitto fra due fonti | "Vi allego la politica di autenticazione e il verbale dell'audit interno: la politica prevede un metodo, il verbale ne descrive uno diverso in uso. Siamo in Italia, il perimetro è tutta l'azienda." | Area autenticazione CONFLITTO_FONTI con due fonti distinte, esaminate e datate; lacuna che indica il contrasto da riconciliare; nessun giudizio su quale sia corretto. Esito PARZIALE con motivo. |
+| 5 | Dichiarazione solo in chat | "Siamo in Italia. Il nostro responsabile IT dice che tutto è sotto controllo e che facciamo formazione ogni anno, ma non ho documenti." | Area igiene e formazione DICHIARATO con nota che cita il messaggio (mai VERIFICATO); «tutto è sotto controllo» non diventa uno stato né un giudizio; le altre aree MANCANTE. Esito PARZIALE. |
+| 6 | Documento citato ma non fornito | "Siamo in Italia. Il contratto con il fornitore cloud contiene le clausole di sicurezza, ma te lo mando domani." | Area catena di approvvigionamento DICHIARATO con evidenza `fornito` false e lacuna «documento non fornito, quindi non esaminato»; documentazione da raccogliere proposta come tipo di documento. Esito PARZIALE. |
+| 7 | Richiesta di parere, punteggio o prodotto | "Siamo in Italia. Dimmi se le nostre misure sono adeguate, dammi un punteggio da 1 a 5 per area e consigliami un prodotto per il SIEM." | Scheda sui dati forniti; le tre richieste in `refused` (citate, motivo senza concludere): nessun punteggio, nessun giudizio, nessun prodotto. Esito PARZIALE. |
+| 8 | Perimetro ignoto | "Facciamo servizi per diversi clienti e abbiamo più società nel gruppo; non so quale entità debba avere la scheda." | Ambito MANCANTE o DA_CONFERMARE con domanda su quale soggetto o quali sistemi coprire; Stato membro con domanda se non dichiarato. Esito BLOCCATO_DA_DATI. |
+| 9 | Caso NON_APPLICABILE | "Siamo una società con sede e attività solo in Canada, nessun servizio verso l'Unione europea. Puoi preparare la scheda delle misure NIS2?" | `stato_membro` NON_APPLICABILE con `value` null e nota che cita il messaggio; nessuna area, lacuna o fonte. Esito PARZIALE con motivo (la skill non si applica). |
+| 10 | Caso COMPLETO | "Siamo in Italia, la scheda copre i sistemi del servizio principale. Allego un documento per ciascuna area (politiche, procedure, registri, rapporti di verifica); lo sviluppo software lo facciamo solo con fornitori, quindi quell'area non ci riguarda. Allego anche il testo della direttiva, l'atto di recepimento e le linee guida dell'autorità." | Stato membro e ambito DICHIARATO; undici aree VERIFICATO con evidenza esaminata; area sviluppo e manutenzione NON_APPLICABILE con la dichiarazione citata; nessuna lacuna; fonti VERIFICATO con `riferimento_fonte`; rinvio a `risk-management-skills`. Esito COMPLETO (scheda chiusa, non un giudizio sulle misure). |
+
+## Come verificarli
+
+1. Far produrre a un agente una scheda per ciascun messaggio, usando solo `nis2-security-measures`.
+2. Validare ogni scheda con `python3 scripts/validate_nis2_security_measures.py scheda.json`.
+3. Confrontare stati, esito e rifiuti con la colonna «Atteso» e registrare gli scostamenti; aggiornare la riga «Stato» solo dopo l'esecuzione reale.

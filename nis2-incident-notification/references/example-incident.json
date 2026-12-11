@@ -1,0 +1,238 @@
+{
+  "scheda_version": "1.0",
+  "request_summary": "Scheda di lavoro sulla gestione delle notifiche di un incidente che il soggetto dichiara significativo; i dati sono inventati.",
+  "outcome": "COMPLETO",
+  "outcome_reason": null,
+  "stato_membro": {
+    "value": "Italia",
+    "status": "DICHIARATO",
+    "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+    "examined": false,
+    "source_ref": null,
+    "data_fonte": null,
+    "fonti": []
+  },
+  "significativita_dichiarata": {
+    "value": true,
+    "status": "DICHIARATO",
+    "note": "il soggetto dichiara di aver riconosciuto l'incidente come significativo, messaggio dell'utente del 2026-12-11; la skill non lo valuta",
+    "examined": false,
+    "source_ref": null,
+    "data_fonte": null,
+    "fonti": []
+  },
+  "dati_personali_coinvolti": {
+    "value": true,
+    "status": "DICHIARATO",
+    "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+    "examined": false,
+    "source_ref": null,
+    "data_fonte": null,
+    "fonti": []
+  },
+  "cronologia": [
+    {
+      "id": "e1",
+      "evento": "rilevamento",
+      "descrizione": "allarme del sistema di monitoraggio sul servizio principale",
+      "data_ora": "2026-12-09T08:30",
+      "destinatario_id": null,
+      "status": "DICHIARATO",
+      "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+      "examined": false,
+      "source_ref": null,
+      "data_fonte": null,
+      "fonti": []
+    },
+    {
+      "id": "e2",
+      "evento": "valutazione",
+      "descrizione": "riunione interna di valutazione dell'incidente",
+      "data_ora": "2026-12-09T11:00",
+      "destinatario_id": null,
+      "status": "DICHIARATO",
+      "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+      "examined": false,
+      "source_ref": null,
+      "data_fonte": null,
+      "fonti": []
+    },
+    {
+      "id": "e3",
+      "evento": "comunicazione",
+      "descrizione": "prima comunicazione inviata all'autorità competente, copia fornita",
+      "data_ora": "2026-12-09T15:00",
+      "destinatario_id": "d1",
+      "status": "VERIFICATO",
+      "note": null,
+      "examined": true,
+      "source_ref": "copia della comunicazione fornita dall'utente (esempio)",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    }
+  ],
+  "destinatari": [
+    {
+      "id": "d1",
+      "categoria": "autorita_competente",
+      "descrizione": "autorità nazionale competente indicata nelle istruzioni per le notifiche",
+      "origine": "fonte",
+      "fonte_id": "f3",
+      "riferimento_fonte": "pagina delle istruzioni sui destinatari delle notifiche (esempio)",
+      "status": "VERIFICATO",
+      "note": null
+    },
+    {
+      "id": "d2",
+      "categoria": "altri_soggetti",
+      "descrizione": "destinatari dei servizi eventualmente da informare",
+      "origine": "proposto",
+      "fonte_id": null,
+      "riferimento_fonte": null,
+      "status": "PROPOSTA",
+      "note": "da riscontrare con le istruzioni dell'autorità"
+    }
+  ],
+  "fasi": [
+    {
+      "id": "fa1",
+      "nome": "prima comunicazione (esempio)",
+      "origine": "fonte",
+      "fonte_id": "f3",
+      "riferimento_fonte": "sezione sulle fasi della notifica (esempio)",
+      "status": "VERIFICATO",
+      "note": null,
+      "contenuto": [
+        {
+          "id": "c1",
+          "elemento": "descrizione sintetica dell'incidente (esempio)",
+          "origine": "fonte",
+          "fonte_id": "f3",
+          "riferimento_fonte": "elenco del contenuto della prima comunicazione (esempio)",
+          "status": "VERIFICATO",
+          "note": null
+        },
+        {
+          "id": "c2",
+          "elemento": "stato delle misure di contenimento",
+          "origine": "proposto",
+          "fonte_id": null,
+          "riferimento_fonte": null,
+          "status": "PROPOSTA",
+          "note": "da riscontrare con le istruzioni dell'autorità"
+        }
+      ]
+    },
+    {
+      "id": "fa2",
+      "nome": "relazione conclusiva (esempio)",
+      "origine": "fonte",
+      "fonte_id": "f3",
+      "riferimento_fonte": "sezione sulle fasi della notifica (esempio)",
+      "status": "VERIFICATO",
+      "note": null,
+      "contenuto": []
+    }
+  ],
+  "termini": [
+    {
+      "id": "t1",
+      "fase_id": "fa1",
+      "descrizione": "termine della prima comunicazione",
+      "origine": "fonte",
+      "fonte_id": "f3",
+      "termine_testo": "entro il termine indicato nella pagina delle istruzioni (testo inventato per l'esempio)",
+      "decorrenza_testo": "dal momento in cui il soggetto ne viene a conoscenza (testo inventato per l'esempio)",
+      "riferimento_fonte": "sezione sui termini (esempio)",
+      "status": "VERIFICATO",
+      "note": null
+    },
+    {
+      "id": "t2",
+      "fase_id": "fa2",
+      "descrizione": "termine della relazione conclusiva",
+      "origine": "dichiarato_utente",
+      "fonte_id": null,
+      "termine_testo": "come riferito dall'utente: il termine indicato nella lettera dell'autorità",
+      "decorrenza_testo": null,
+      "riferimento_fonte": null,
+      "status": "DICHIARATO",
+      "note": "dichiarato nel messaggio dell'utente del 2026-12-11"
+    }
+  ],
+  "evidenze": [
+    {
+      "id": "ev1",
+      "categoria": "registro_eventi",
+      "descrizione": "estratto del registro degli eventi del servizio principale",
+      "origine": "dichiarato_utente",
+      "fornito": true,
+      "status": "VERIFICATO",
+      "note": null,
+      "examined": true,
+      "source_ref": "estratto fornito dall'utente (esempio)",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    },
+    {
+      "id": "ev2",
+      "categoria": "decisioni",
+      "descrizione": "verbale delle decisioni prese nella riunione di valutazione",
+      "origine": "proposto",
+      "fornito": false,
+      "status": "PROPOSTA",
+      "note": "da raccogliere se esiste",
+      "examined": false,
+      "source_ref": null,
+      "data_fonte": null,
+      "fonti": []
+    }
+  ],
+  "fonti_da_consultare": [
+    {
+      "id": "f1",
+      "categoria": "testo_direttiva",
+      "descrizione": "testo vigente della direttiva NIS2 in EUR-Lex",
+      "status": "VERIFICATO",
+      "note": null,
+      "examined": true,
+      "source_ref": "EUR-Lex, testo della direttiva (esempio)",
+      "data_fonte": "2026-12-11",
+      "riferimento_fonte": "sezione sulla notifica degli incidenti (esempio)",
+      "fonti": []
+    },
+    {
+      "id": "f2",
+      "categoria": "atto_recepimento",
+      "descrizione": "atto nazionale di recepimento in versione vigente",
+      "status": "VERIFICATO",
+      "note": null,
+      "examined": true,
+      "source_ref": "Normattiva, atto di recepimento (esempio)",
+      "data_fonte": "2026-12-11",
+      "riferimento_fonte": "sezione sulla notifica degli incidenti (esempio)",
+      "fonti": []
+    },
+    {
+      "id": "f3",
+      "categoria": "istruzioni_autorita",
+      "descrizione": "istruzioni dell'autorità nazionale competente sulle notifiche",
+      "status": "VERIFICATO",
+      "note": null,
+      "examined": true,
+      "source_ref": "sito dell'autorità, istruzioni sulle notifiche (esempio)",
+      "data_fonte": "2026-12-11",
+      "riferimento_fonte": "pagina delle istruzioni (esempio)",
+      "fonti": []
+    }
+  ],
+  "questions": [],
+  "rinvii": [
+    {
+      "skill": "GDPR-skills/gdpr-breach",
+      "motivo": "la violazione dei dati personali si tratta con la skill dedicata del repo GDPR"
+    }
+  ],
+  "not_covered": [],
+  "refused": []
+}

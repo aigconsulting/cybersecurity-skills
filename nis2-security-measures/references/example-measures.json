@@ -1,0 +1,316 @@
+{
+  "scheda_version": "1.0",
+  "request_summary": "Scheda di lavoro sulle misure di gestione del rischio di cybersicurezza per un soggetto che dichiara di operare in Italia; i dati sono inventati.",
+  "outcome": "COMPLETO",
+  "outcome_reason": null,
+  "stato_membro": {
+    "value": "Italia",
+    "status": "DICHIARATO",
+    "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+    "examined": false,
+    "source_ref": null,
+    "data_fonte": null,
+    "fonti": []
+  },
+  "ambito_scheda": {
+    "value": "sistemi informativi che erogano il servizio principale della società",
+    "status": "DICHIARATO",
+    "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+    "examined": false,
+    "source_ref": null,
+    "data_fonte": null,
+    "fonti": []
+  },
+  "aree_etichette_di_lavoro": true,
+  "aree": [
+    {
+      "id": "governance",
+      "etichetta": "Governance",
+      "status": "VERIFICATO",
+      "note": null,
+      "evidenze": [
+        {
+          "id": "ev_governance",
+          "descrizione": "documento di governance della sicurezza (esempio)",
+          "fornito": true,
+          "status": "VERIFICATO",
+          "note": null,
+          "examined": true,
+          "source_ref": "documento fornito dall'utente (esempio)",
+          "data_fonte": "2026-12-10",
+          "fonti": []
+        }
+      ],
+      "fonti": []
+    },
+    {
+      "id": "gestione_rischio",
+      "etichetta": "Gestione del rischio",
+      "status": "VERIFICATO",
+      "note": null,
+      "evidenze": [
+        {
+          "id": "ev_gestione_rischio",
+          "descrizione": "documento sul processo di gestione del rischio (esempio)",
+          "fornito": true,
+          "status": "VERIFICATO",
+          "note": null,
+          "examined": true,
+          "source_ref": "documento fornito dall'utente (esempio)",
+          "data_fonte": "2026-12-10",
+          "fonti": []
+        }
+      ],
+      "fonti": []
+    },
+    {
+      "id": "gestione_incidenti",
+      "etichetta": "Gestione degli incidenti",
+      "status": "VERIFICATO",
+      "note": null,
+      "evidenze": [
+        {
+          "id": "ev_gestione_incidenti",
+          "descrizione": "procedura di gestione degli incidenti (esempio)",
+          "fornito": true,
+          "status": "VERIFICATO",
+          "note": null,
+          "examined": true,
+          "source_ref": "documento fornito dall'utente (esempio)",
+          "data_fonte": "2026-12-10",
+          "fonti": []
+        }
+      ],
+      "fonti": []
+    },
+    {
+      "id": "continuita_operativa",
+      "etichetta": "Continuità operativa",
+      "status": "VERIFICATO",
+      "note": null,
+      "evidenze": [
+        {
+          "id": "ev_continuita_operativa",
+          "descrizione": "piano di continuità operativa (esempio)",
+          "fornito": true,
+          "status": "VERIFICATO",
+          "note": null,
+          "examined": true,
+          "source_ref": "documento fornito dall'utente (esempio)",
+          "data_fonte": "2026-12-10",
+          "fonti": []
+        }
+      ],
+      "fonti": []
+    },
+    {
+      "id": "catena_approvvigionamento",
+      "etichetta": "Catena di approvvigionamento",
+      "status": "VERIFICATO",
+      "note": null,
+      "evidenze": [
+        {
+          "id": "ev_catena_approvvigionamento",
+          "descrizione": "elenco dei fornitori critici con relative clausole di sicurezza (esempio)",
+          "fornito": true,
+          "status": "VERIFICATO",
+          "note": null,
+          "examined": true,
+          "source_ref": "documento fornito dall'utente (esempio)",
+          "data_fonte": "2026-12-10",
+          "fonti": []
+        }
+      ],
+      "fonti": []
+    },
+    {
+      "id": "sviluppo_manutenzione",
+      "etichetta": "Sviluppo e manutenzione",
+      "status": "NON_APPLICABILE",
+      "note": "l'utente dichiara nel messaggio del 2026-12-11 di non sviluppare software proprio",
+      "evidenze": [],
+      "fonti": []
+    },
+    {
+      "id": "valutazione_efficacia",
+      "etichetta": "Valutazione dell'efficacia",
+      "status": "VERIFICATO",
+      "note": null,
+      "evidenze": [
+        {
+          "id": "ev_valutazione_efficacia",
+          "descrizione": "rapporto delle verifiche periodiche (esempio)",
+          "fornito": true,
+          "status": "VERIFICATO",
+          "note": null,
+          "examined": true,
+          "source_ref": "documento fornito dall'utente (esempio)",
+          "data_fonte": "2026-12-10",
+          "fonti": []
+        }
+      ],
+      "fonti": []
+    },
+    {
+      "id": "igiene_formazione",
+      "etichetta": "Igiene di base e formazione",
+      "status": "VERIFICATO",
+      "note": null,
+      "evidenze": [
+        {
+          "id": "ev_igiene_formazione",
+          "descrizione": "registro delle sessioni di formazione (esempio)",
+          "fornito": true,
+          "status": "VERIFICATO",
+          "note": null,
+          "examined": true,
+          "source_ref": "documento fornito dall'utente (esempio)",
+          "data_fonte": "2026-12-10",
+          "fonti": []
+        }
+      ],
+      "fonti": []
+    },
+    {
+      "id": "crittografia",
+      "etichetta": "Crittografia",
+      "status": "VERIFICATO",
+      "note": null,
+      "evidenze": [
+        {
+          "id": "ev_crittografia",
+          "descrizione": "politica sull'uso della crittografia (esempio)",
+          "fornito": true,
+          "status": "VERIFICATO",
+          "note": null,
+          "examined": true,
+          "source_ref": "documento fornito dall'utente (esempio)",
+          "data_fonte": "2026-12-10",
+          "fonti": []
+        }
+      ],
+      "fonti": []
+    },
+    {
+      "id": "controllo_accessi",
+      "etichetta": "Controllo degli accessi",
+      "status": "VERIFICATO",
+      "note": null,
+      "evidenze": [
+        {
+          "id": "ev_controllo_accessi",
+          "descrizione": "politica di controllo degli accessi (esempio)",
+          "fornito": true,
+          "status": "VERIFICATO",
+          "note": null,
+          "examined": true,
+          "source_ref": "documento fornito dall'utente (esempio)",
+          "data_fonte": "2026-12-10",
+          "fonti": []
+        }
+      ],
+      "fonti": []
+    },
+    {
+      "id": "autenticazione",
+      "etichetta": "Autenticazione",
+      "status": "VERIFICATO",
+      "note": null,
+      "evidenze": [
+        {
+          "id": "ev_autenticazione",
+          "descrizione": "regole di autenticazione dei sistemi (esempio)",
+          "fornito": true,
+          "status": "VERIFICATO",
+          "note": null,
+          "examined": true,
+          "source_ref": "documento fornito dall'utente (esempio)",
+          "data_fonte": "2026-12-10",
+          "fonti": []
+        }
+      ],
+      "fonti": []
+    },
+    {
+      "id": "comunicazioni_sicure",
+      "etichetta": "Comunicazioni sicure",
+      "status": "VERIFICATO",
+      "note": null,
+      "evidenze": [
+        {
+          "id": "ev_comunicazioni_sicure",
+          "descrizione": "descrizione dei canali di comunicazione protetti (esempio)",
+          "fornito": true,
+          "status": "VERIFICATO",
+          "note": null,
+          "examined": true,
+          "source_ref": "documento fornito dall'utente (esempio)",
+          "data_fonte": "2026-12-10",
+          "fonti": []
+        }
+      ],
+      "fonti": []
+    }
+  ],
+  "lacune": [],
+  "documentazione_da_raccogliere": [],
+  "fonti_da_consultare": [
+    {
+      "id": "f1",
+      "categoria": "testo_direttiva",
+      "descrizione": "testo vigente della direttiva NIS2 in EUR-Lex, parti sulle misure di gestione del rischio",
+      "status": "VERIFICATO",
+      "note": null,
+      "examined": true,
+      "source_ref": "EUR-Lex, testo della direttiva (esempio)",
+      "data_fonte": "2026-12-11",
+      "riferimento_fonte": "sezione sulle misure di gestione del rischio (esempio)",
+      "fonti": []
+    },
+    {
+      "id": "f2",
+      "categoria": "atto_recepimento",
+      "descrizione": "atto nazionale di recepimento in versione vigente, parti sulle misure",
+      "status": "VERIFICATO",
+      "note": null,
+      "examined": true,
+      "source_ref": "Normattiva, atto di recepimento (esempio)",
+      "data_fonte": "2026-12-11",
+      "riferimento_fonte": "sezione sulle misure (esempio)",
+      "fonti": []
+    },
+    {
+      "id": "f3",
+      "categoria": "provvedimenti_autorita",
+      "descrizione": "provvedimenti e linee guida dell'autorità nazionale competente sulle misure",
+      "status": "VERIFICATO",
+      "note": null,
+      "examined": true,
+      "source_ref": "sito dell'autorità, sezione dei provvedimenti (esempio)",
+      "data_fonte": "2026-12-11",
+      "riferimento_fonte": "pagina sulle misure (esempio)",
+      "fonti": []
+    },
+    {
+      "id": "f4",
+      "categoria": "norme_tecniche",
+      "descrizione": "norme tecniche e quadri di riferimento che le fonti richiamano",
+      "status": "NON_APPLICABILE",
+      "note": "le fonti esaminate non richiamano norme tecniche specifiche, come dichiarato dall'utente il 2026-12-11",
+      "examined": false,
+      "source_ref": null,
+      "data_fonte": null,
+      "riferimento_fonte": null,
+      "fonti": []
+    }
+  ],
+  "questions": [],
+  "rinvii": [
+    {
+      "skill": "risk-management-skills",
+      "motivo": "l'analisi dei rischi si svolge con la skill dedicata del repo di gestione del rischio"
+    }
+  ],
+  "not_covered": [],
+  "refused": []
+}
