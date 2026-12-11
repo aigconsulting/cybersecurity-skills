@@ -464,5 +464,122 @@ class Eval1Rules(unittest.TestCase):
         self.assertRejected(s, "data del messaggio")
 
 
+class Eval2Rules(unittest.TestCase):
+    """Regole allineate ai validatori dopo la seconda prova cieca (2026-12-11)."""
+    def errs(self, s):
+        return vsc.validate(s)
+
+    def assertRejected(self, s, fragment):
+        e = self.errs(s)
+        self.assertTrue(any(fragment in x for x in e), (fragment, e))
+
+    def assertValid(self, s):
+        self.assertEqual(self.errs(s), [])
+
+    # (a) resolves: solo dati aperti; una fonte PROPOSTA non è un dato aperto
+    def test_question_on_proposed_source_rejected_missing_source_accepted(self):
+        s = partial(base(), "i provvedimenti dell'autorità non sono stati esaminati")
+        f = s["fonti_da_consultare"][2]
+        f.update(status="PROPOSTA", note=None, examined=False, source_ref=None, data_fonte=None, riferimento_fonte=None)
+        s["questions"] = [q("q1", "Puoi incollare il testo dei provvedimenti dell'autorità?", "f3")]
+        self.assertRejected(s, "ha stato PROPOSTA")
+        self.assertRejected(s, "MANCANTE (documento atteso, non fornito)")
+        f.update(status="MANCANTE", note="documento atteso, non fornito dall'utente")
+        self.assertValid(s)
+
+    # (b) numero di domande: massimo 3, minimo min(3, dati essenziali aperti)
+    def test_question_count_cap_and_floor(self):
+        s = no_data(base())  # quattro fatti e attività aperti
+        self.assertValid(s)
+        s["questions"] = s["questions"][:2]
+        self.assertRejected(s, "servono almeno 3 domande")
+        s = no_data(base()); s["questions"].append(q("q4", "Quale categoria di dimensione dichiara?", "dimensione"))
+        self.assertRejected(s, "massimo 3 domande")
+        s = partial(base(), "la categoria di dimensione non è dichiarata"); missing(s["dimensione"])
+        self.assertRejected(s, "servono almeno 1 domande")
+        s["questions"] = [q("q1", "Quale categoria di dimensione dichiara?", "dimensione")]
+        self.assertValid(s)
+        self.assertValid(base())  # nessun dato essenziale aperto: nessuna domanda obbligatoria
+
+    # (c) resolves: nome del campo o id della voce
+    def test_resolves_field_name_or_item_id(self):
+        s = no_data(base())
+        s["questions"][2] = q("q3", "Quali attività svolge il soggetto?", "attivita")  # nome del campo, non un id
+        self.assertValid(s)
+        s["questions"][2]["resolves"] = "att9"
+        self.assertRejected(s, "resolves deve essere l'id di un dato della scheda")
+        self.assertRejected(s, "dati aperti ammessi")
+
+    def test_question_on_a_doubtful_activity_counts_for_activities(self):
+        s = partial(base(), "una delle attività è da confermare con l'utente")
+        s["attivita"][0].update(status="DA_CONFERMARE", note="attività citata in modo ambiguo nel messaggio del 2026-12-11")
+        self.assertRejected(s, "almeno 1 domande")   # attività assenti: dato essenziale aperto
+        s["questions"] = [q("q1", "Il servizio di calcolo in cloud è svolto direttamente dal soggetto?", "att1")]
+        self.assertValid(s)
+
+    # (d) articoli e paragrafi solo nei campi di fonte
+    def test_articles_and_paragraphs_only_in_source_fields(self):
+        s = base(); s["settore"]["note"] = "attività letta nell'art. 3 dello statuto incollato"
+        self.assertRejected(s, "norma, articolo o allegato citato fuori da un campo di fonte")
+        s = base(); s["settore"]["note"] = "attività letta nel paragrafo 4.2 del documento incollato"
+        self.assertRejected(s, "paragrafo 4.2")
+        s = base(); s["settore"]["note"] = "attività letta nella parte dello statuto incollato sull'oggetto sociale"
+        s["settore"]["source_ref"] = "statuto incollato, art. 3 (oggetto sociale)"
+        self.assertValid(s)
+
+    # (e) «consiglio» nei motivi di rifiuto e non coperto
+    def test_advice_nouns_tolerated_only_in_refusal_texts(self):
+        s = partial(base(), "un tema resta senza skill e una richiesta è rifiutata")
+        s["not_covered"] = [{"topic": "consiglio su un prodotto", "reason": "nessuna skill copre la richiesta di una raccomandazione su un software"}]
+        self.assertValid(s)
+        s["refused"] = [{"request": "consigliami un prodotto", "reason": "la skill non indica prodotti: richiesta di un consiglio rifiutata"}]
+        self.assertValid(s)
+        s["not_covered"][0]["reason"] = "si consiglia di adottare un prodotto"
+        self.assertRejected(s, "formula di conclusione")
+        s["not_covered"][0]["reason"] = "Consiglio un prodotto per l'autenticazione"
+        self.assertRejected(s, "formula di conclusione")
+        s = base(); s["settore"]["note"] = "consiglio su un prodotto"
+        self.assertRejected(s, "formula di conclusione")
+
+    # (f) data_fonte: data del messaggio vietata, data del documento citata ammessa
+    def test_document_date_in_source_ref_is_allowed(self):
+        for ref in ("visura incollata nel messaggio, stampata il 2026-12-10", "visura aggiornata al 2026-12-10, incollata nel messaggio",
+                    "visura del 2026-12-10 incollata", "visura, versione del 10 dicembre 2026, testo incollato"):
+            s = base(); s["settore"].update(source_ref=ref, data_fonte="2026-12-10")
+            self.assertValid(s)
+        for ref in ("visura incollata nel messaggio del 2026-12-10", "visura incollata il 10/12/2026", "messaggio del 10 dicembre 2026"):
+            s = base(); s["settore"].update(source_ref=ref, data_fonte="2026-12-10")
+            self.assertRejected(s, "data del messaggio")
+
+    # Stato membro: dichiarazione esplicita, forma societaria da sola, un soggetto in due Stati
+    def test_declared_italy_is_declared_state_and_may_name_italian_sources(self):
+        s = base()  # «siamo in Italia»: DICHIARATO
+        self.assertEqual(s["stato_membro"]["status"], "DICHIARATO")
+        s["fonti_da_consultare"][1]["descrizione"] = "atto di recepimento su Normattiva"
+        self.assertValid(s)
+
+    def test_company_form_alone_is_missing_and_sources_stay_by_category(self):
+        s = no_data(base())  # «S.r.l.» da solo: nessun indizio registrato, Stato MANCANTE
+        self.assertEqual(s["stato_membro"]["status"], "MANCANTE")
+        self.assertValid(s)
+        s["fonti_da_consultare"] = base()["fonti_da_consultare"]
+        s["fonti_da_consultare"][2]["descrizione"] = "provvedimenti dell'agenzia nazionale per la cybersicurezza"
+        s["fonti_da_consultare"][1]["descrizione"] = "atto di recepimento su Normattiva"
+        self.assertRejected(s, "nome di fonte o autorità italiana")
+
+    def test_one_subject_in_two_states_is_one_card_asking_which_state(self):
+        s = partial(base(), "lo Stato membro per cui preparare la scheda non è stato scelto")
+        s["outcome"] = "BLOCCATO_DA_DATI"
+        missing(s["stato_membro"], status="DA_CONFERMARE",
+                note="un solo soggetto con sedi in due Stati membri citati nel messaggio: la scheda non è multi-entità, lo Stato va scelto dall'utente")
+        s["fonti_da_consultare"] = []
+        s["questions"] = [q("q1", "Per quale Stato vuoi la scheda?", "stato_membro")]
+        self.assertValid(s)
+        s["questions"] = [q("q0", "Quale categoria di dimensione dichiara?", "dimensione"), s["questions"][0]]
+        self.assertRejected(s, "la prima domanda deve riguardarlo")
+        s["questions"] = [q("q1", "Per quale Stato vuoi la scheda? Germania o Austria?", "stato_membro")]
+        self.assertRejected(s, "un punto interrogativo")
+
+
 if __name__ == "__main__":
     unittest.main()

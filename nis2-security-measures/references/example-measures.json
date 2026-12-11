@@ -36,7 +36,7 @@
           "status": "VERIFICATO",
           "note": null,
           "examined": true,
-          "source_ref": "documento fornito dall'utente (esempio)",
+          "source_ref": "documento fornito dall'utente, versione del 2026-12-10 (esempio)",
           "data_fonte": "2026-12-10",
           "fonti": [],
           "copertura": "integrale"

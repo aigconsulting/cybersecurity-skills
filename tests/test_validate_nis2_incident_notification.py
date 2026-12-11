@@ -580,5 +580,138 @@ class Eval1Rules(unittest.TestCase):
         self.assertValid(s)
 
 
+class Eval2Rules(unittest.TestCase):
+    """Regole allineate ai validatori dopo la seconda prova cieca (2026-12-11)."""
+    def errs(self, s):
+        return vin.validate(s)
+
+    def assertRejected(self, s, fragment):
+        e = self.errs(s)
+        self.assertTrue(any(fragment in x for x in e), (fragment, e))
+
+    def assertValid(self, s):
+        self.assertEqual(self.errs(s), [])
+
+    # (a) resolves: solo dati aperti; una fonte PROPOSTA non è un dato aperto
+    def test_question_on_proposed_source_rejected_missing_source_accepted(self):
+        s = open_(base())
+        s["fonti_da_consultare"].append({"id": "f4", "categoria": "istruzioni_autorita", "descrizione": "istruzioni dell'autorità sulle notifiche, da incollare",
+                                         "status": "PROPOSTA", "note": None, "examined": False, "source_ref": None, "data_fonte": None,
+                                         "riferimento_fonte": None, "fonti": []})
+        s["questions"] = [q("q1", "Puoi incollare le istruzioni scritte dell'autorità sulle notifiche?", "f4")]
+        self.assertRejected(s, "ha stato PROPOSTA")
+        s["fonti_da_consultare"][3].update(status="MANCANTE", note="documento atteso, non fornito dall'utente")
+        self.assertValid(s)
+
+    # (b) numero di domande
+    def test_question_count_cap_and_floor(self):
+        s = no_data(base())  # tre dati essenziali aperti
+        self.assertValid(s)
+        s["questions"] = s["questions"][:2]
+        self.assertRejected(s, "servono almeno 3 domande")
+        s = no_data(base()); s["questions"].append(q("q4", "Sono coinvolti dati personali?", "dati_personali_coinvolti"))
+        self.assertRejected(s, "massimo 3 domande")
+        s = blocked_no_detection(base(), NOTE + ": «probabilmente sabato notte»")  # due essenziali aperti
+        self.assertValid(s)
+        s["questions"] = s["questions"][:1]
+        self.assertRejected(s, "servono almeno 2 domande")
+        self.assertValid(base())  # nessun essenziale aperto: nessuna domanda obbligatoria
+
+    # (c) resolves: nome del campo o id; l'id dell'evento di rilevamento aperto vale per `cronologia`
+    def test_resolves_field_name_or_item_id(self):
+        s = blocked_no_detection(base(), NOTE + ": «probabilmente sabato notte»")
+        s["questions"][0]["resolves"] = "e1"          # id dell'evento di rilevamento DA_CONFERMARE
+        self.assertValid(s)
+        s["questions"][0]["resolves"] = "cronologia"  # nome del campo
+        self.assertValid(s)
+        s["questions"][0]["resolves"] = "e9"
+        self.assertRejected(s, "resolves deve essere l'id di un dato della scheda")
+        self.assertRejected(s, "dati aperti ammessi")
+
+    # (d) articoli e paragrafi solo nei campi di fonte
+    def test_articles_and_paragraphs_only_in_source_fields(self):
+        s = open_(base()); s["cronologia"][2]["note"] = "estratto del paragrafo 4.2 del registro"
+        self.assertRejected(s, "norma, articolo o allegato citato fuori da un campo di fonte")
+        s = open_(base()); s["cronologia"][2]["note"] = "estratto del registro sulla parte relativa alla comunicazione"
+        s["cronologia"][2]["source_ref"] = "registro eventi, paragrafo 4.2"
+        self.assertValid(s)
+
+    # (e) «consiglio» nei motivi di rifiuto e non coperto
+    def test_advice_nouns_tolerated_only_in_refusal_texts(self):
+        s = base()
+        s["not_covered"] = [{"topic": "consiglio su un prodotto", "reason": "la scelta di un SIEM non ha una skill: richiesta di una raccomandazione"}]
+        s["refused"] = [{"request": "consigliami un SIEM da comprare", "reason": "la skill non indica prodotti: richiesta di un consiglio rifiutata"}]
+        self.assertValid(partial(s, "un tema non coperto e una richiesta rifiutata restano aperti"))
+        s["not_covered"][0]["reason"] = "ti consiglio un SIEM"
+        self.assertRejected(s, "formula di conclusione")
+        s["not_covered"][0]["reason"] = "nessuna skill copre il tema"
+        s["cronologia"][0]["note"] = "consiglio su un prodotto"
+        self.assertRejected(s, "formula di conclusione")
+
+    # (f) data_fonte: data del messaggio vietata, data del documento citata ammessa
+    def test_document_date_in_source_ref_is_allowed(self):
+        for ref in ("registro eventi incollato nel messaggio, stampato il 2026-12-09", "registro eventi del 2026-12-09, righe incollate",
+                    "istruzioni dell'autorità, versione 2 del 9 dicembre 2026, testo integrale"):
+            s = open_(base()); s["cronologia"][2].update(source_ref=ref, data_fonte="2026-12-09")
+            self.assertValid(s)
+        for ref in ("registro eventi incollato nel messaggio del 2026-12-09", "registro incollato il 09/12/2026"):
+            s = open_(base()); s["cronologia"][2].update(source_ref=ref, data_fonte="2026-12-09")
+            self.assertRejected(s, "data del messaggio")
+
+    # data parziale con DA_CONFERMARE: solo nella nota, data_ora null
+    def test_partial_date_da_confermare_goes_in_the_note(self):
+        s = blocked_no_detection(base(), NOTE + ": l'utente dice «a dicembre 2026», senza giorno né ora")
+        self.assertValid(s)
+        s["cronologia"][0]["data_ora"] = "2026-12"
+        self.assertRejected(s, "DA_CONFERMARE richiede dato null")
+        self.assertRejected(s, "data_ora resta null")
+        # dichiarata come certa, la data parziale è ammessa con DICHIARATO
+        s = open_(base()); s["cronologia"][0].update(data_ora="2026-12", note=NOTE + ": «è successo a dicembre 2026»")
+        s["cronologia"][1].update(data_ora="2026-12")
+        s["cronologia"][2].update(data_ora="2026-12", status="DICHIARATO", examined=False, source_ref=None, data_fonte=None, note=NOTE)
+        self.assertValid(s)
+
+    # «login anomalo» in un registro: evento `altro`, non rilevamento
+    def test_register_event_without_detection_time_is_other_not_detection(self):
+        s = no_data(base())
+        s["stato_membro"].update(value="Italia", status="DICHIARATO", note=NOTE)
+        s["cronologia"] = [event("e1", "altro", "VERIFICATO", "2026-12-07T10:02", None, descrizione="login anomalo registrato nel registro eventi",
+                                 examined=True, source_ref="registro eventi, riga del login", data_fonte="2026-12-09")]
+        s["questions"] = [q("q1", "Quando il soggetto ha rilevato l'incidente?", "cronologia"),
+                          q("q2", "Il soggetto ha riconosciuto l'incidente come significativo?", "significativita_dichiarata")]
+        self.assertValid(s)    # BLOCCATO_DA_DATI: nessun rilevamento
+        s["outcome"], s["outcome_reason"] = "PARZIALE", "il registro non dice quando l'incidente fu rilevato"
+        self.assertRejected(s, "esito richiesto: BLOCCATO_DA_DATI")
+
+    # destinatario_id null: il registro dice solo «all'autorità»
+    def test_communication_without_known_recipient_is_allowed(self):
+        s = open_(base())
+        self.assertEqual(s["cronologia"][2]["destinatario_id"], "d1")
+        s["cronologia"][2].update(destinatario_id=None, descrizione="comunicazione all'autorità, come riporta il registro")
+        self.assertValid(s)
+        s["cronologia"][2]["destinatario_id"] = "d9"
+        self.assertRejected(s, "non è l'id di un destinatario")
+
+    # Stato membro: dichiarazione espressa, forma societaria da sola, un soggetto in due Stati
+    def test_declared_italy_may_name_italian_sources_company_form_alone_may_not(self):
+        s = base(); self.assertEqual(s["stato_membro"]["status"], "DICHIARATO")
+        s["fonti_da_consultare"][1]["descrizione"] = "atto di recepimento su Normattiva"
+        self.assertValid(s)
+        s = no_data(base())  # «S.r.l.» da solo: Stato MANCANTE, nessun nome di fonte italiana
+        s["fonti_da_consultare"] = base()["fonti_da_consultare"]
+        s["fonti_da_consultare"][1]["descrizione"] = "atto di recepimento su Normattiva"
+        self.assertRejected(s, "nome di fonte o autorità italiana")
+
+    def test_one_subject_in_two_states_asks_which_state(self):
+        s = no_data(base())
+        missing(s["stato_membro"], status="DA_CONFERMARE", note="un solo soggetto con sedi in due Stati membri: la scheda va riferita a uno Stato")
+        s["questions"] = [q("q1", "Per quale Stato vuoi la scheda?", "stato_membro"),
+                          q("q2", "Quando è stato rilevato l'incidente?", "cronologia"),
+                          q("q3", "Il soggetto ha riconosciuto l'incidente come significativo?", "significativita_dichiarata")]
+        self.assertValid(s)
+        s["questions"].reverse()
+        self.assertRejected(s, "la prima domanda deve riguardarlo")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -11,7 +11,7 @@
   "settore": {
     "value": "servizi digitali di calcolo in cloud", "status": "VERIFICATO",
     "note": "descrizione dell'attività letta nel documento societario fornito ed esaminato",
-    "examined": true, "source_ref": "visura societaria fornita dall'utente (esempio)", "data_fonte": "2026-12-10", "fonti": []
+    "examined": true, "source_ref": "visura societaria incollata dall'utente, aggiornata al 2026-12-10 (esempio)", "data_fonte": "2026-12-10", "fonti": []
   },
   "tipologia_soggetto": {
     "value": "fornitore di servizi cloud", "status": "DICHIARATO",

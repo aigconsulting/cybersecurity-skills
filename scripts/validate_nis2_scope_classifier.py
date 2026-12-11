@@ -9,7 +9,8 @@ riferimento; CONFLITTO_FONTI con due fonti distinte), fonti da consultare per CA
 solo dichiarata (mai calcolata), esito determinato dalle regole, assenza di conclusioni sull'ambito,
 sulla categoria di soggetto, di norme, soglie, importi e termini citati a memoria, di cifre sulla
 dimensione e di dati personali di persone fisiche. Con Stato membro non dichiarato come Italia le fonti
-restano per categoria, senza nominare fonti o autorità italiane. NON valuta se il
+restano per categoria, senza nominare fonti o autorità italiane. Le domande sono da min(3, dati essenziali aperti) a 3 e `resolves` indica
+un dato aperto (nome del campo o id), mai una voce PROPOSTA. NON valuta se il
 soggetto rientri nella direttiva e NON verifica che le fonti esistano o dicano quanto riportato.
 """
 import pathlib, re, sys
@@ -96,7 +97,8 @@ def validate(doc):
             if isinstance(it, dict) and isinstance(it.get("id"), str):
                 targets.setdefault(it["id"], it.get("status"))
     na_state = facts["stato_membro"].get("status") == "NON_APPLICABILE"
-    vc.check_questions(doc["questions"], targets, [] if na_state else list(FATTI) + ["attivita"], errs)
+    aliases = {a["id"]: "attivita" for a in doc["attivita"] if isinstance(a, dict) and isinstance(a.get("id"), str)}
+    vc.check_questions(doc["questions"], targets, [] if na_state else list(FATTI) + ["attivita"], errs, aliases=aliases)
     vc.check_aux(doc, RINVII, SELF, errs)
     vc.check_state_names(facts["stato_membro"].get("value"),
                          [(f"fonte {i}: descrizione", f.get("descrizione")) for i, f in enumerate(doc["fonti_da_consultare"], 1) if isinstance(f, dict)],

@@ -11,7 +11,9 @@ riferimenti esistenti, fonti per categoria, rinvio testuale a risk-management-sk
 determinato dalle regole, assenza di punteggi, giudizi di adeguatezza, prodotti, norme, soglie e
 importi a memoria. Ogni evidenza esaminata dichiara la `copertura` del documento (integrale, estratto,
 solo_indice): con solo_indice (intestazione, indice o sommario) lo stato massimo è DA_CONFERMARE; la
-data della fonte è completa per VERIFICATO (parziale solo con DA_CONFERMARE). NON valuta l'adeguatezza delle misure e NON verifica che documenti e fonti
+data della fonte è completa per VERIFICATO (parziale solo con DA_CONFERMARE). Le dodici aree sono elencate anche con esito BLOCCATO
+(vuote solo con Stato membro NON_APPLICABILE); le domande sono da min(3, dati essenziali aperti) a 3 e `resolves` indica un dato aperto, mai
+una voce PROPOSTA. NON valuta l'adeguatezza delle misure e NON verifica che documenti e fonti
 esistano o dicano quanto riportato.
 """
 import pathlib, sys
@@ -183,6 +185,9 @@ def validate(doc):
     vc.unique_ids(all_evid, "evidenze delle aree", errs)
     if aree and not na_state and seen_areas != set(AREE):
         errs.append("aree: servono tutte e dodici le aree (mancano: " + ", ".join(sorted(set(AREE) - seen_areas)) + ")")
+    if not aree and not na_state and outcome in ("BLOCCATO_DA_DATI", "BLOCCATO_DA_FONTI"):
+        errs.append("aree: anche con esito BLOCCATO le dodici aree sono elencate (MANCANTE se non c'è evidenza, DA_CONFERMARE se è dubbia, "
+                    "DICHIARATO o VERIFICATO se c'è evidenza dichiarata o esaminata), ciascuna con la sua lacuna: non restano vuote")
 
     # --- lacune: assenza di evidenza, mai giudizio ---
     for i, l in enumerate(doc["lacune"], 1):
