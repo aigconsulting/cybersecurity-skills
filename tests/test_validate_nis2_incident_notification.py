@@ -175,7 +175,7 @@ class Validator(unittest.TestCase):
 
     def test_phase_content_requires_verified_phase(self):
         s = partial(base()); s["fasi"][0].update(status="PROPOSTA", origine="proposto", fonte_id=None, riferimento_fonte=None,
-                                                  note="etichetta di lavoro da riscontrare")
+                                                  nome="prima comunicazione", note="etichetta di lavoro da riscontrare")
         self.assertRejected(s, "fase senza stato VERIFICATO")
         for e in s["fasi"][0]["contenuto"]:
             e.update(status="PROPOSTA", origine="proposto", fonte_id=None, riferimento_fonte=None, note="da riscontrare")
@@ -371,6 +371,213 @@ class Validator(unittest.TestCase):
         self.assertEqual((ok.returncode, ok.stdout.strip()), (0, "PASS"))
         self.assertEqual(subprocess.run([sys.executable, script, str(ROOT / "README.md")], capture_output=True, text=True).returncode, 2)
         self.assertEqual(subprocess.run([sys.executable, script], capture_output=True, text=True).returncode, 2)
+
+
+def event(i, kind, status, when, note, **kw):
+    e = {"id": i, "evento": kind, "descrizione": "evento riferito dall'utente", "data_ora": when, "destinatario_id": None,
+         "status": status, "note": note, "examined": False, "source_ref": None, "data_fonte": None, "fonti": []}
+    e.update(kw)
+    return e
+
+
+def blocked_no_detection(s, note):
+    """Nessun rilevamento con data certa: giorno relativo o incerto, esito BLOCCATO_DA_DATI."""
+    s = no_data(s)
+    s["stato_membro"].update(value="Italia", status="DICHIARATO", note=NOTE)
+    s["cronologia"] = [event("e1", "rilevamento", "DA_CONFERMARE", None, note)]
+    s["questions"] = [q("q1", "Quando è stato rilevato l'accesso?", "cronologia"),
+                      q("q2", "Il soggetto ha riconosciuto l'incidente come significativo?", "significativita_dichiarata")]
+    return s
+
+
+def open_(s):
+    """Scheda con un tema non coperto: l'esito PARZIALE è coerente anche se i fatti sono chiusi."""
+    s["not_covered"] = [{"topic": "tema fuori dall'ambito della skill", "reason": "nessuna skill copre il tema"}]
+    return partial(s, "un tema non coperto resta aperto con l'utente")
+
+
+class Eval1Rules(unittest.TestCase):
+    """Regole aggiunte dopo la prova cieca del 2026-12-11."""
+    def errs(self, s):
+        return vin.validate(s)
+
+    def assertRejected(self, s, fragment):
+        e = self.errs(s)
+        self.assertTrue(any(fragment in x for x in e), (fragment, e))
+
+    def assertValid(self, s):
+        self.assertEqual(self.errs(s), [])
+
+    # E1) decorrenza ricordata senza numero
+    def test_remembered_start_without_number_is_da_confermare_with_null_text(self):
+        s = open_(base())
+        s["termini"][1].update(status="DA_CONFERMARE", termine_testo=None, decorrenza_testo=None,
+                               note="decorrenza ricordata dall'utente a memoria dal documento non fornito; numeri non ricordati")
+        self.assertValid(s)
+
+    def test_dichiarato_term_without_text_rejected(self):
+        s = open_(base()); s["termini"][1]["termine_testo"] = None
+        self.assertRejected(s, "DICHIARATO richiede termine_testo")
+
+    # E2) termini citati a memoria
+    def test_declared_term_needs_a_named_document(self):
+        s = base(); self.assertValid(s)  # esempio: «letto nella lettera dell'autorità»
+        s = open_(base()); s["termini"][1]["note"] = NOTE
+        self.assertRejected(s, "documento che nomina")
+
+    def test_remembered_or_phone_term_is_not_declared(self):
+        for note in (NOTE + ": termine ricordato a memoria da una lettera", NOTE + ": detto per telefono dall'autorità",
+                     NOTE + ": mi pare di averlo letto nella PEC", NOTE + ": riferito a voce, nulla per iscritto"):
+            s = open_(base()); s["termini"][1]["note"] = note
+            self.assertRejected(s, "non è DICHIARATO")
+
+    def test_phase_names_from_memory_are_not_declared(self):
+        s = open_(base()); s["fasi"][1].update(origine="dichiarato_utente", fonte_id=None, riferimento_fonte=None, status="DICHIARATO",
+                                                 nome="comunicazione iniziale", note=NOTE + ": nome ricordato dall'utente a memoria")
+        s["fasi"][1]["contenuto"] = []
+        s["termini"][1]["fase_id"] = None
+        self.assertRejected(s, "non è DICHIARATO")
+        s["fasi"][1]["note"] = NOTE + ": nome letto nella PEC dell'autorità (non fornita)"
+        self.assertFalse(any("non è DICHIARATO" in x or "documento che nomina" in x for x in self.errs(s)))
+
+    # E3) formule rifiutate e riformulazioni neutre
+    NEUTRAL = ("l'utente chiede una valutazione sulla significatività: rifiutata",
+               "l'utente chiede un giudizio sul rispetto dei termini: rifiutata",
+               "l'utente chiede il calcolo delle scadenze: rifiutata",
+               "l'utente chiede la redazione della comunicazione: rifiutata",
+               "l'utente chiede un parere sull'obbligo di notifica: rifiutata",
+               "l'utente chiede la qualificazione dell'incidente: rifiutata")
+    REJECTED = ("valutazione di tempestività", "l'incidente è significativo", "siete in ritardo",
+                "la notifica è obbligatoria", "il termine scade domani", "notifica entro i termini")
+
+    def test_neutral_refusals_are_accepted(self):
+        for text in self.NEUTRAL:
+            s = open_(base()); s["refused"] = [{"request": "dimmi se è significativo e se siamo in ritardo", "reason": text}]
+            self.assertValid(s)
+        s = open_(base()); s["significativita_dichiarata"]["note"] = NOTE + ": il soggetto dichiara di aver riconosciuto l'incidente come significativo; la skill non lo valuta"
+        self.assertValid(s)
+
+    def test_listed_formulas_are_rejected_in_free_text_including_notes(self):
+        for text in self.REJECTED:
+            s = open_(base()); s["refused"] = [{"request": "x", "reason": text}]
+            self.assertRejected(s, "non ammessa")
+            s = open_(base()); s["cronologia"][0]["note"] = NOTE + "; " + text
+            self.assertRejected(s, "non ammessa")
+        s = open_(base()); s["cronologia"][0]["note"] = NOTE + "; il termine è di 24 ore"
+        self.assertRejected(s, "termine in giorni/ore")
+        s = open_(base()); s["refused"] = [{"request": "x", "reason": "l'utente chiede di applicare un termine di 24 ore: rifiutata"}]
+        self.assertValid(s)  # nei motivi di rifiuto cifre e norme sono tollerate; restano rifiutate le formule di conclusione
+
+    def test_figures_with_unit_allowed_only_in_source_fields(self):
+        s = base(); s["termini"][1]["termine_testo"] = "come letto nella lettera: 24 ore dalla scoperta"
+        self.assertValid(s)
+        s = base(); s["cronologia"][0]["descrizione"] = "indisponibilità di 4 ore del servizio"
+        self.assertRejected(s, "termine in giorni/ore")
+        s = base(); s["cronologia"][0]["descrizione"] = "indisponibilità di circa quattro ore del servizio"
+        self.assertValid(s)
+
+    # E4) documenti «allegati» non ricevuti, due orari
+    def test_attached_but_not_received_documents_are_declared_not_provided(self):
+        s = open_(base()); s["evidenze"][0].update(status="DICHIARATO", fornito=False, examined=False, source_ref=None, data_fonte=None,
+                                                    note=NOTE + ": documento annunciato come allegato, non ricevuto")
+        self.assertValid(s)
+        s["evidenze"][0]["fornito"] = True
+        self.assertRejected(s, "fornito true ma stato DICHIARATO")
+        s["evidenze"][0].update(fornito=False, status="VERIFICATO", examined=True, source_ref="ricevuta", data_fonte="2026-11-25")
+        self.assertRejected(s, "non fornito")
+
+    def test_two_conflicting_times_without_documents_are_da_confermare(self):
+        s = open_(base())
+        s["cronologia"][2] = event("e3", "comunicazione", "DA_CONFERMARE", None,
+                                   NOTE + ": due orari riferiti per la stessa comunicazione, 16:42 (ricevuta PEC) e 17:05 (schermata del portale), documenti non ricevuti",
+                                   destinatario_id="d1")
+        self.assertValid(s)
+        s["cronologia"][2]["data_ora"] = "2026-12-09T16:42"
+        self.assertRejected(s, "DA_CONFERMARE richiede dato null")
+        s["cronologia"][2].update(data_ora=None, note=NOTE + ": versioni di 3 ore di differenza")
+        self.assertRejected(s, "termine in giorni/ore")
+
+    # E5) giorni relativi
+    def test_relative_days_are_not_converted(self):
+        s = open_(base())
+        s["cronologia"][0].update(note=NOTE + ": «lunedì scorso»", data_ora="2026-12-07T08:30")
+        self.assertRejected(s, "giorno relativo")
+        s["cronologia"][0].update(note=NOTE + ": «probabilmente sabato»")
+        self.assertRejected(s, "incerti")
+        s["cronologia"][0].update(note=NOTE + ": «giovedì 3 dicembre»", data_ora="2026-12-03T08:30")
+        self.assertValid(s)
+
+    def test_no_detection_with_certain_date_blocks(self):
+        s = blocked_no_detection(base(), NOTE + ": «probabilmente sabato notte, dopo le due»")
+        self.assertValid(s)
+        s["outcome"], s["outcome_reason"] = "PARZIALE", "manca il rilevamento con data certa dell'evento"
+        self.assertRejected(s, "esito richiesto: BLOCCATO_DA_DATI")
+
+    # E6) significatività «per il budget»
+    def test_significance_for_budget_is_refused_and_da_confermare(self):
+        s = open_(base()); missing(s["significativita_dichiarata"], status="DA_CONFERMARE",
+                                      note=NOTE + ": l'utente chiede di scriverla per l'approvazione del budget, senza dichiararla")
+        s["questions"] = [q("q1", "Il soggetto ha riconosciuto l'incidente come significativo?", "significativita_dichiarata")]
+        s["refused"] = [{"request": "scrivi che è significativo per il budget", "reason": "l'utente chiede una valutazione sulla significatività: rifiutata"}]
+        self.assertValid(s)
+        s = open_(base()); s["significativita_dichiarata"]["note"] = NOTE + ": richiesta per il budget del CdA"
+        self.assertRejected(s, "«per il budget»")
+
+    # E7) etichette di fase
+    def test_phase_labels_are_a_neutral_closed_list(self):
+        for label in ("prima comunicazione", "comunicazione intermedia", "comunicazione finale"):
+            s = open_(base()); s["fasi"][1].update(status="PROPOSTA", origine="proposto", fonte_id=None, riferimento_fonte=None,
+                                                     nome=label, note="etichetta di lavoro, da riscontrare con le istruzioni")
+            s["fasi"][1]["contenuto"] = []; s["termini"][1]["fase_id"] = None
+            self.assertValid(s)
+        for label in ("preallarme", "relazione conclusiva", "notifica completa"):
+            s = open_(base()); s["fasi"][1].update(status="PROPOSTA", origine="proposto", fonte_id=None, riferimento_fonte=None,
+                                                     nome=label, note="etichetta di lavoro, da riscontrare con le istruzioni")
+            s["fasi"][1]["contenuto"] = []; s["termini"][1]["fase_id"] = None
+            self.assertRejected(s, "non ammessa")
+        s = open_(base()); s["fasi"][1].update(status="PROPOSTA", origine="proposto", fonte_id=None, riferimento_fonte=None,
+                                                 nome="comunicazione finale", note="da riscontrare")
+        s["fasi"][1]["contenuto"] = []; s["termini"][1]["fase_id"] = None
+        self.assertRejected(s, "etichetta di lavoro")
+
+    # E8) Stato membro diverso dall'Italia
+    def test_other_state_keeps_sources_by_category_without_named_authority(self):
+        s = open_(base()); s["stato_membro"]["value"] = "Spagna"
+        s["fonti_da_consultare"][2]["descrizione"] = "istruzioni dell'ACN sulle notifiche"
+        self.assertRejected(s, "nome di fonte o autorità italiana")
+        s = open_(base()); s["stato_membro"]["value"] = "Spagna"
+        s["destinatari"][1]["descrizione"] = "CSIRT Italia"
+        self.assertRejected(s, "nome di fonte o autorità italiana")
+        s = open_(base()); s["stato_membro"]["value"] = "Spagna"
+        s["fonti_da_consultare"][2]["descrizione"] = "istruzioni dell'autorità competente dello Stato dichiarato sulle notifiche"
+        s["destinatari"][1]["descrizione"] = "CSIRT dello Stato dichiarato, come indicato dalle fonti"
+        self.assertValid(s)
+
+    # C) Stato membro con un solo indizio
+    def test_state_clue_is_da_confermare_and_asked_first(self):
+        s = no_data(base()); missing(s["stato_membro"], status="DA_CONFERMARE", note=NOTE + ": indicata solo una sede in una città")
+        self.assertValid(s)
+        s["questions"].reverse()
+        self.assertRejected(s, "la prima domanda deve riguardarlo")
+
+    # A/B) testo incollato e date
+    def test_pasted_register_extract_dates(self):
+        s = open_(base()); e = s["cronologia"][1]
+        e.update(status="VERIFICATO", note=None, examined=True, source_ref="registro eventi, righe incollate", data_fonte="2026-12-09")
+        self.assertValid(s)
+        e["data_fonte"] = "2026-12"
+        self.assertRejected(s, "VERIFICATO richiede la data completa")
+        e.update(status="DA_CONFERMARE", data_ora=None, note="data del registro nota solo come mese")
+        self.assertValid(s)
+        e.update(status="VERIFICATO", data_ora="2026-12-09T11:00", note="esaminate solo intestazione e indice del registro", data_fonte="2026-12-09")
+        self.assertRejected(s, "non basta per VERIFICATO sul contenuto")
+
+    # D) dati personali
+    def test_no_personal_data(self):
+        s = base(); s["cronologia"][0]["descrizione"] = "segnalazione di mario.rossi@azienda.example al supporto"
+        self.assertRejected(s, "indirizzo email")
+        s = base(); s["cronologia"][0]["descrizione"] = "segnalazione del responsabile IT al supporto"
+        self.assertValid(s)
 
 
 if __name__ == "__main__":
