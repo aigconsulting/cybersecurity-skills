@@ -1,8 +1,8 @@
 # Cybersecurity Skills
 
-Catalogo di 0 skill (in avvio) per la cybersicurezza e la direttiva NIS2 (misure di sicurezza delle reti e dei sistemi informativi) e il suo recepimento nazionale, nel perimetro delle skill AIGConsulting.
+Catalogo di 1 skill (in avvio) per la cybersicurezza e la direttiva NIS2 (misure di sicurezza delle reti e dei sistemi informativi) e il suo recepimento nazionale, nel perimetro delle skill AIGConsulting.
 
-**Stato:** infrastruttura avviata; le prime tre skill sono in arrivo. Il repo produce schede di lavoro documentali, non pareri né verifiche di conformità.
+**Stato:** infrastruttura avviata; le prime tre skill sono in arrivo (ambito, notifica degli incidenti, misure di sicurezza). Il repo produce schede di lavoro documentali, non pareri né verifiche di conformità.
 
 ## Scopo e principio
 
@@ -14,7 +14,7 @@ Ogni skill prepara una scheda di lavoro in JSON (fatti, fonti da consultare, sta
 
 | Skill | Competenza |
 | --- | --- |
-| _nessuna ancora_ | Le skill si aggiungono con il proprio validatore, i casi di prova e un passo CI |
+| [`nis2-scope-classifier`](nis2-scope-classifier/SKILL.md) | Ambito NIS2: scheda di lavoro su settore, tipologia di soggetto, dimensione dichiarata, Stato membro e attività, con fonti da consultare per categoria; non conclude se il soggetto rientri né in quale categoria |
 
 ## Stati ed esiti
 

@@ -13,7 +13,9 @@ jobs:
           python-version: '3.12'
       - run: python3 scripts/check_skills.py
       - run: python3 -m unittest discover -s tests -v
-      # I passi per i validatori delle singole skill si aggiungono insieme alle skill.
+      - name: Validazione scheda di esempio di nis2-scope-classifier
+        run: python3 scripts/validate_nis2_scope_classifier.py nis2-scope-classifier/references/example-scope.json
+      # I passi per i validatori delle altre skill si aggiungono insieme alle skill.
       - name: Vocabolario di stati (skills-core, commit fissato)
         uses: actions/checkout@v4
         with:

@@ -67,7 +67,7 @@ class Catalog(unittest.TestCase):
         self.assertTrue(any("nessuna fonte ufficiale" in e for e in check_text(bad.replace("x\n## Input", "https://a.example\n## Input"))))
 
     def test_readme_count_and_links(self):
-        errs = cs.check_readme(["inesistente"])
+        errs = cs.check_readme(["inesistente", "a", "b", "c", "d"])
         self.assertTrue(any("non elencata" in e for e in errs))
         self.assertTrue(any("dichiara" in e for e in errs))
 
