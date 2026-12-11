@@ -9,7 +9,8 @@ riferimento; CONFLITTO_FONTI con due fonti distinte), cronologia in ordine, term
 fonte esaminata (VERIFICATO, con fonte_id esistente) o dichiarati dall'utente (mai calcolati: la scheda
 non ha campi di scadenza), significatività solo dichiarata, rinvio testuale a GDPR-skills/gdpr-breach
 se sono coinvolti dati personali, esito determinato dalle regole, assenza di qualificazioni,
-conclusioni, pareri, norme, importi e termini a memoria. Un termine o il nome di una fase riferiti
+conclusioni, pareri, norme, importi e termini a memoria; le domande sono da min(3, dati essenziali aperti) a 3 (una sull'id di un
+evento di rilevamento aperto vale come domanda su `cronologia`) e `resolves` indica un dato aperto, mai una voce PROPOSTA. Un termine o il nome di una fase riferiti
 dall'utente sono DICHIARATO solo se dati come letti in un documento che nomina (altrimenti
 DA_CONFERMARE, senza testo); i giorni relativi («lunedì scorso», «probabilmente sabato») non si
 convertono in date; le etichette di fase proposte dalla skill sono un elenco neutro chiuso. NON qualifica l'incidente, NON valuta la
@@ -152,7 +153,9 @@ def validate(doc):
         if vc.is_placeholder(c.get("descrizione")):
             errs.append(f"{lab}: descrizione reale richiesta (che cosa è accaduto o è stato comunicato)")
         vc.opt_date(c.get("data_ora"), f"{lab}: data_ora", errs, partial=True)
-        vc.check_meta(c, lab, errs, CRON_STATUSES, c.get("data_ora") is not None)
+        vc.check_meta(c, lab, errs, CRON_STATUSES, c.get("data_ora") is not None,
+                      null_hint=" (una data parziale incerta, per esempio il solo mese, non va in data_ora: la nota la riporta con le parole "
+                                "dell'utente, senza giorno né ora; data_ora resta null)")
         if c.get("status") in ("VERIFICATO", "DICHIARATO"):
             txt = CITATION_DATE_RE.sub("", f"{c.get('descrizione') or ''} {c.get('note') or ''}")
             if UNCERTAIN_RE.search(txt):
@@ -268,8 +271,9 @@ def validate(doc):
                 targets.setdefault(it["id"], it.get("status"))
     st = {k: facts[k].get("status") for k in facts}
     na_state = st["stato_membro"] == "NON_APPLICABILE"
+    aliases = {c["id"]: "cronologia" for c in cr if c.get("evento") == "rilevamento" and isinstance(c.get("id"), str)}
     vc.check_questions(doc["questions"], targets,
-                       [] if na_state else ["stato_membro", "cronologia", "significativita_dichiarata"], errs)
+                       [] if na_state else ["stato_membro", "cronologia", "significativita_dichiarata"], errs, aliases=aliases)
     vc.check_aux(doc, RINVII, SELF, errs)
     vc.check_state_names(facts["stato_membro"].get("value"),
                          [(f"fonte {i}: descrizione", f.get("descrizione")) for i, f in enumerate(doc["fonti_da_consultare"], 1) if isinstance(f, dict)] +
