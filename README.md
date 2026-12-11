@@ -1,8 +1,8 @@
 # Cybersecurity Skills
 
-Catalogo di 2 skill (in avvio) per la cybersicurezza e la direttiva NIS2 (misure di sicurezza delle reti e dei sistemi informativi) e il suo recepimento nazionale, nel perimetro delle skill AIGConsulting.
+Catalogo di 3 skill per la cybersicurezza e la direttiva NIS2 (misure di sicurezza delle reti e dei sistemi informativi) e il suo recepimento nazionale, nel perimetro delle skill AIGConsulting.
 
-**Stato:** infrastruttura avviata; le prime tre skill sono in arrivo (ambito, notifica degli incidenti, misure di sicurezza). Il repo produce schede di lavoro documentali, non pareri né verifiche di conformità.
+**Stato:** infrastruttura avviata e prime tre skill pilota (ambito, notifica degli incidenti, misure di sicurezza). Il repo produce schede di lavoro documentali, non pareri né verifiche di conformità.
 
 ## Scopo e principio
 
@@ -16,6 +16,19 @@ Ogni skill prepara una scheda di lavoro in JSON (fatti, fonti da consultare, sta
 | --- | --- |
 | [`nis2-scope-classifier`](nis2-scope-classifier/SKILL.md) | Ambito NIS2: scheda di lavoro su settore, tipologia di soggetto, dimensione dichiarata, Stato membro e attività, con fonti da consultare per categoria; non conclude se il soggetto rientri né in quale categoria |
 | [`nis2-incident-notification`](nis2-incident-notification/SKILL.md) | Notifica degli incidenti significativi: scheda di lavoro con cronologia, destinatari per categoria, contenuto minimo per fasi, termini solo letti dalle fonti o dichiarati, evidenze da conservare; non qualifica l'incidente; la violazione dei dati personali rinvia, per nome, a `GDPR-skills/gdpr-breach` |
+| [`nis2-security-measures`](nis2-security-measures/SKILL.md) | Misure di gestione del rischio di cybersicurezza: scheda per dodici aree di lavoro (etichette, non l'elenco normativo) con stato per area (evidenza esaminata, dichiarata, mancante), lacune e documentazione da raccogliere; senza punteggi, giudizi né prodotti; l'analisi dei rischi rinvia, per nome, a `risk-management-skills` |
+
+## Validatori delle schede
+
+Ogni skill ha una scheda di lavoro in JSON, un esempio e un validatore (libreria standard, dalla radice del repo):
+
+```
+python3 scripts/validate_nis2_scope_classifier.py nis2-scope-classifier/references/example-scope.json
+python3 scripts/validate_nis2_incident_notification.py nis2-incident-notification/references/example-incident.json
+python3 scripts/validate_nis2_security_measures.py nis2-security-measures/references/example-measures.json
+```
+
+I validatori condividono le regole di [`scripts/validator_common.py`](scripts/validator_common.py): chiavi esatte, `null` al posto dei segnaposto, stati ed esiti del vocabolario comune, VERIFICATO solo con fonte esaminata e datata, DICHIARATO con riferimento, CONFLITTO_FONTI con almeno due fonti distinte, esito determinato dalle regole, rifiuto di conclusioni, pareri, punteggi, importi, soglie, norme e termini citati a memoria. Il modulo comune è un dettaglio dei validatori: le skill restano autonome. Limiti: i validatori non verificano che documenti e fonti esistano né che dicano quanto riportato, né la correttezza giuridica o tecnica; i casi di prova non sono stati eseguiti con un agente isolato.
 
 ## Stati ed esiti
 

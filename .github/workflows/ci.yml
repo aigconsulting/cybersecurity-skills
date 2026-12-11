@@ -17,7 +17,9 @@ jobs:
         run: python3 scripts/validate_nis2_scope_classifier.py nis2-scope-classifier/references/example-scope.json
       - name: Validazione scheda di esempio di nis2-incident-notification
         run: python3 scripts/validate_nis2_incident_notification.py nis2-incident-notification/references/example-incident.json
-      # I passi per i validatori delle altre skill si aggiungono insieme alle skill.
+      - name: Validazione scheda di esempio di nis2-security-measures
+        run: python3 scripts/validate_nis2_security_measures.py nis2-security-measures/references/example-measures.json
+      # I passi per i validatori delle prossime skill si aggiungono insieme alle skill.
       - name: Vocabolario di stati (skills-core, commit fissato)
         uses: actions/checkout@v4
         with:
