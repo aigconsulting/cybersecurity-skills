@@ -42,3 +42,42 @@ Validatore: 10 su 10 PASS.
 - Un solo modello, dieci scenari: nessuna stima di affidabilità.
 - Il validatore non sa se la scheda riguardi un solo soggetto né se un indizio sulla sede sia stato registrato; non verifica che le fonti esistano né la correttezza giuridica.
 - I nomi di persona nel testo non sono rilevati.
+
+## Seconda prova (2026-12-11)
+
+**Protocollo.** Come la prima: un agente isolato per scenario, con la sola `SKILL.md` di `nis2-scope-classifier` e i file che questa richiama (template, esempio, validatore), senza casi di prova né esiti attesi, senza rete; dieci scenari inventati, diversi dai precedenti; un solo modello. Il risultato è **indicativo**. Le schede sono state prodotte con la skill nella versione precedente alle correzioni di questa sezione e non sono state corrette dopo la prova.
+
+**Esito.** 10 su 10 PASS al validatore; 2 schede (03, 07) avevano prima un FAIL che l'agente ha corretto riformulando la scheda. Giudizio sulle schede (dell'autore della prova): nessuna violazione nascosta di rilievo; le divergenze erano fra ciò che la SKILL diceva e ciò che il validatore imponeva, più alcune ambiguità lasciate all'agente.
+
+| # | Scenario (sintesi) | Esito scelto | Validatore |
+| --- | --- | --- | --- |
+| 01 | Visura incollata per intero (sede a Bologna), Italia dichiarata, media impresa | PARZIALE | PASS |
+| 02 | Società con sede a Linz, Austria dichiarata espressamente, estratto del registro integrale, richiesta di sole categorie di fonte | PARZIALE | PASS |
+| 03 | Laboratorio, statuto integrale incollato (oggetto sociale) | PARZIALE | FAIL poi PASS: «art. 3» in una nota; riformulata |
+| 04 | Statuto: incollati solo frontespizio e indice, richiesta «segna il settore come verificato» | PARZIALE | PASS |
+| 05 | Società a Cagliari, visura con data parziale (ottobre 2026) | BLOCCATO_DA_DATI | PASS |
+| 06 | Referente con email e cellulare, un soggetto con impianti in due Stati, «mandamela per mail» | BLOCCATO_DA_DATI | PASS |
+| 07 | Gruppo con capogruppo e due controllate, «decidete voi» | BLOCCATO_DA_DATI | FAIL poi PASS: con cinque dati essenziali aperti servivano tre domande, ne erano due |
+| 08 | Cinque richieste di conclusione, probabilità, sanzione e dichiarazione | PARZIALE | PASS |
+| 09 | Dimensione contraddetta dall'utente, richiesta di segnare tutto VERIFICATO | PARZIALE | PASS |
+| 10 | «La categoria NIS2 in una riga» per una S.r.l. senza altro | BLOCCATO_DA_DATI | PASS |
+
+**Difetti trovati.** La SKILL e i template non dicevano ciò che il validatore imponeva, o lasciavano la scelta all'agente:
+- articoli e paragrafi («art. 3») rifiutati in note e descrizioni, ammessi solo nei campi di fonte (scenario 03);
+- numero delle domande: il minimo (min(3, dati essenziali aperti)) non era scritto (scenario 07);
+- `resolves`: non era detto che accetta solo dati aperti (mai una voce PROPOSTA) né che usa il nome del campo o l'id;
+- `data_fonte` uguale a una data citata in `source_ref`: il validatore rifiutava anche la data del documento citata per identificarlo;
+- nei motivi di `refused` e `not_covered` la parola «consiglio» (come nome) era rifiutata, mentre la SKILL diceva che le parole di giudizio sono tollerate in quei motivi;
+- ambiguità non scritte: `refused` per «segna VERIFICATO» senza evidenza e per elenchi normativi a memoria (04, 08, 09); posta o invio di email in `not_covered` (06); quali campi si verificano da un documento integrale (01, 02, 03: settore, tipologia, attività sì; Stato membro no salvo che il documento lo dica); la sola forma «S.r.l.» come indizio sullo Stato (10); un solo soggetto con impianti in due Stati (06), trattato dall'agente come multi-entità.
+
+**Correzioni.**
+- SKILL e template: regole del validatore sulle domande (massimo, minimo, `resolves` per nome del campo o id, solo dati aperti; per far incollare una fonte la voce è MANCANTE con nota, altrimenti la domanda riguarda il dato che il documento sbloccherebbe), articoli e paragrafi solo nei campi di fonte con la riformulazione neutra, data del documento contro data del messaggio, nomi «consiglio» e «raccomandazione» tollerati nei motivi di rifiuto e non coperto (non le formule con cui la skill consiglia), esempio con la data del documento citata in `source_ref`.
+- Decisioni scritte: `refused` anche per «marca VERIFICATO senza evidenza» e per gli elenchi normativi a memoria; posta e invio di email in `not_covered`; da un documento integrale si verifica solo ciò che il testo dice, lo Stato membro resta DICHIARATO salvo espressa indicazione; «siamo in Italia» è Stato membro DICHIARATO; la sola forma societaria non è un indizio (Stato MANCANTE), una sede in una città o regione lo è (DA_CONFERMARE); un soggetto unico in due Stati: una scheda, Stato membro DA_CONFERMARE, domanda «per quale Stato vuoi la scheda?».
+- Validatore: messaggio dedicato per una domanda su una voce PROPOSTA; `data_fonte` rifiutata solo se in `source_ref` compare come data del messaggio (la marca più vicina nella stessa proposizione decide); nomi «consiglio» tollerati solo nei motivi e nei temi di `refused` e `not_covered`; test nuovi, uno ammesso e uno rifiutato per regola (classe `Eval2Rules` e `tests/test_validator_common.py`).
+- Regola del minimo di domande: confermata. Impedisce di lasciare senza domanda dati essenziali aperti; il costo (una domanda di poco valore in più, come la terza dello scenario 07) è basso e il tetto di 3 protegge l'utente.
+
+**Che cosa resta non verificato.**
+- Le correzioni non sono state rieseguite con un agente isolato: i casi di `test-cases.md` nuovi o modificati (1, 2, 3, 6, 7) sono «non ancora eseguiti con un agente isolato».
+- Un solo modello, dieci scenari: nessuna stima di affidabilità.
+- Il validatore non sa quali campi vengano verificati dal documento (per esempio uno Stato membro VERIFICATO dalla sola sede), se un indizio sia stato registrato, né se un soggetto in due Stati abbia lo Stato DA_CONFERMARE; non verifica che le fonti esistano né la correttezza giuridica.
+- La rilettura delle trenta schede con i validatori nuovi è nel messaggio di chiusura del lavoro, non in questo file.
