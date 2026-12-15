@@ -624,6 +624,21 @@ class Eval3Rules(unittest.TestCase):
         self.assertRejected(s, "outcome COMPLETO incompatibile")
         self.assertValid(partial(s, "elenco ufficiale non consultabile"))
 
+    # tema 2: con Stato e soggetto aperti, prima lo Stato
+    def test_state_question_precedes_subject_question(self):
+        s = base(); s["outcome"], s["outcome_reason"] = "BLOCCATO_DA_DATI", "Stato membro e soggetto della scheda da chiarire"
+        missing(s["stato_membro"], status="DA_CONFERMARE", note="indizi: capogruppo a Monaco e filiale a Milano")
+        missing(s["tipologia_soggetto"], status="DA_CONFERMARE", note="il messaggio nomina capogruppo e filiale")
+        for f in s["fonti_da_consultare"]:
+            f.update(status="PROPOSTA", examined=False, source_ref=None, data_fonte=None, riferimento_fonte=None, note=None)
+        s["fonti_da_consultare"][0]["descrizione"] = "testo vigente della direttiva"
+        s["fonti_da_consultare"][1]["descrizione"] = "atto nazionale di recepimento nella versione vigente"
+        s["questions"] = [q("q1", "Per quale Stato membro vuoi la scheda?", "stato_membro"),
+                          q("q2", "A quale soggetto va riferita la scheda?", "tipologia_soggetto")]
+        self.assertValid(s)
+        s["questions"].reverse()
+        self.assertRejected(s, "la prima domanda deve riguardarlo")
+
 
 if __name__ == "__main__":
     unittest.main()
