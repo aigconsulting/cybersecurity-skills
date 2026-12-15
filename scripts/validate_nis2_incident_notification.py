@@ -26,7 +26,8 @@ GDPR_BREACH = "GDPR-skills/gdpr-breach"
 RINVII = {GDPR_BREACH, "nis2-scope-classifier", "nis2-security-measures"}
 CATEGORIE = {"testo_direttiva", "atto_recepimento", "istruzioni_autorita"}
 ESSENZIALI_FONTI = ("atto_recepimento", "istruzioni_autorita")
-EVENTI = {"rilevamento", "valutazione", "comunicazione", "contenimento", "ripristino", "altro"}
+# comunicazione: inviata dal soggetto (destinatario_id); comunicazione_ricevuta: in entrata, dall'autorità o da terzi (senza destinatario_id)
+EVENTI = {"rilevamento", "valutazione", "comunicazione", "comunicazione_ricevuta", "contenimento", "ripristino", "altro"}
 DEST_CATEGORIE = {"autorita_competente", "csirt", "altri_soggetti"}
 EVID_CATEGORIE = {"registro_eventi", "comunicazioni", "valutazioni", "decisioni", "rapporti_tecnici", "altro"}
 ORIGINI = {"fonte", "dichiarato_utente", "proposto"}
@@ -58,7 +59,8 @@ READ_VERB_RE = re.compile(r"\b(letto|letta|letti|lette|riportat\w+|scritt\w+|ind
 DOC_NOUN_RE = re.compile(r"\b(documento|pec|e-?mail|istruzion\w+|circolare|comunicazione|provvediment\w+|lettera|modulo|verbale|portale|atto)\b", re.I)
 MEMORY_RE = re.compile(r"\b(a memoria|mi pare|mi sembra|se ricordo|ricordo|ricordat\w+|credo|forse|probabilmente|dovrebbe|pare che|"
                        r"non ricordo|per telefono|al telefono|a voce|sentito dire)\b", re.I)
-UNCERTAIN_RE = re.compile(r"\b(probabilmente|forse|mi pare|mi sembra|credo|non so con certezza|non ricordo)\b", re.I)
+UNCERTAIN_RE = re.compile(r"\b(probabilmente|forse|mi pare|mi sembra|credo|non so con certezza|non so|non ricordo|non lo ricordo|non ricordat\w*|"
+                          r"non (?:è|e'|sono) ricordat\w*|non (?:è|e'|sono) not[oaie]|incert\w*)\b", re.I)
 WEEKDAY = r"(?:luned[iì]|marted[iì]|mercoled[iì]|gioved[iì]|venerd[iì]|sabato|domenica)"
 RELATIVE_RE = re.compile(rf"\b(?:{WEEKDAY}(?!\s+\d)|scors[oa]|prossim[oa]|ieri|l'altro ieri|domani|stamattin\w+|stanotte|stasera)\b", re.I)
 EXPLICIT_DATE_RE = re.compile(r"\b\d{1,2}\s+(?:gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\b"

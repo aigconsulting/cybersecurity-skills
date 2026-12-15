@@ -795,6 +795,26 @@ class Eval3Rules(unittest.TestCase):
         s["questions"] = [q("q1", "Puoi incollare il registro eventi?", "ev1")]
         self.assertRejected(s, "ha stato VERIFICATO")
 
+    # tema 9: mese certo con giorno non ricordato; evento riferito da un collega; comunicazioni in entrata
+    def test_month_with_forgotten_day_is_da_confermare(self):
+        s = open_(base())
+        s["cronologia"][0].update(data_ora="2026-12", note=NOTE + ": «incidente a dicembre 2026, rilevato alle 08:15 di un giorno che non ricordo»")
+        self.assertRejected(s, "giorno o ora incerti")
+        s["cronologia"][0]["note"] = NOTE + ": incidente a dicembre 2026, giorno non ricordato"
+        self.assertRejected(s, "giorno o ora incerti")
+        s["cronologia"][0]["note"] = NOTE + ": «è successo a dicembre 2026»"
+        self.assertValid(s)
+
+    def test_incoming_communication_event_type(self):
+        s = open_(base())
+        s["cronologia"].append(event("e9", "comunicazione_ricevuta", "DA_CONFERMARE", None,
+                                     NOTE + ": telefonata dell'autorità al soggetto, data non indicata"))
+        self.assertValid(s)
+        s["cronologia"][-1]["destinatario_id"] = "d1"
+        self.assertRejected(s, "destinatario_id solo per gli eventi di tipo comunicazione")
+        s["cronologia"][-1].update(destinatario_id=None, evento="telefonata")
+        self.assertRejected(s, "evento 'telefonata' non ammesso")
+
 
 if __name__ == "__main__":
     unittest.main()
