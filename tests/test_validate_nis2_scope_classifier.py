@@ -581,5 +581,49 @@ class Eval2Rules(unittest.TestCase):
         self.assertRejected(s, "un punto interrogativo")
 
 
+class Eval3Rules(unittest.TestCase):
+    """Regole aggiunte dopo la terza prova cieca, sui casi della tabella (2026-12-15)."""
+    def errs(self, s):
+        return vsc.validate(s)
+
+    def assertRejected(self, s, fragment):
+        e = self.errs(s)
+        self.assertTrue(any(fragment in x for x in e), (fragment, e))
+
+    def assertValid(self, s):
+        self.assertEqual(self.errs(s), [])
+
+    # tema 1: le parole dell'utente sul campo in cui opera valgono come settore
+    def test_one_element_goes_in_both_sector_and_type(self):
+        s = base(); words = "piattaforma di fatturazione elettronica in cloud"
+        s["settore"].update(value=words, status="DICHIARATO", note="dichiarato nel messaggio dell'utente del 2026-12-11",
+                            examined=False, source_ref=None, data_fonte=None)
+        s["tipologia_soggetto"]["value"] = words
+        self.assertValid(s)
+        missing(s["settore"])
+        s = partial(s, "settore da chiarire con l'utente"); s["questions"] = [q("q1", "In quale settore opera il soggetto?", "settore")]
+        self.assertRejected(s, "settore: MANCANTE con tipologia_soggetto nota")
+        # settore dichiarato espressamente e tipologia ignota: ammesso, con domanda
+        s = partial(base(), "tipologia di soggetto da chiarire"); missing(s["tipologia_soggetto"])
+        s["questions"] = [q("q1", "Che tipo di servizio eroga il soggetto?", "tipologia_soggetto")]
+        self.assertValid(s)
+
+    def test_size_asked_as_question_is_not_declared(self):
+        s = partial(base(), "dimensione posta come domanda dall'utente")
+        s["dimensione"]["note"] = "messaggio dell'utente del 2026-12-11: «Siamo una media impresa, vero?»"
+        self.assertRejected(s, "posta come domanda")
+        s = partial(base(), "dimensione posta come domanda dall'utente"); missing(s["dimensione"])
+        s["questions"] = [q("q1", "Quale categoria di dimensione dichiara il soggetto?", "dimensione")]
+        s["refused_requests"] = [{"request": "Siamo una media impresa, vero?", "category": "ambito_categoria",
+                                  "reason": "la skill non conferma né calcola la categoria di dimensione", "redirect": None}]
+        self.assertValid(s)
+
+    def test_lists_not_published_are_non_applicabile_unreachable_are_non_verificabile(self):
+        self.assertValid(base())  # elenchi NON_APPLICABILE con la dichiarazione dell'utente: COMPLETO
+        s = base(); s["fonti_da_consultare"][3].update(status="NON_VERIFICABILE", note="elenco pubblicato ma il sito non è consultabile")
+        self.assertRejected(s, "outcome COMPLETO incompatibile")
+        self.assertValid(partial(s, "elenco ufficiale non consultabile"))
+
+
 if __name__ == "__main__":
     unittest.main()
