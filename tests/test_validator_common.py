@@ -131,11 +131,11 @@ class IndexOnly(unittest.TestCase):
 class AdviceAndNorms(unittest.TestCase):
     def test_advice_nouns_allowed_in_refusal_texts_only(self):
         ok = {"not_covered": [{"topic": "consiglio su un prodotto", "reason": "richiesta di una raccomandazione su un software"}],
-              "refused": [{"request": "consigliami un SIEM", "reason": "la skill non risponde alla richiesta di un consiglio d'acquisto"}]}
+              "refused_requests": [{"request": "consigliami un SIEM", "reason": "la skill non risponde alla richiesta di un consiglio d'acquisto", "category": "altro", "redirect": None}]}
         self.assertEqual(vc.check_forbidden(ok), [])
         for bad in ("si consiglia di usare un prodotto", "ti consiglio un prodotto", "consigliamo la soluzione X", "raccomando l'uso di un software",
                     "Consiglio un prodotto per l'autenticazione"):
-            e = vc.check_forbidden({"refused": [{"request": "chiede un prodotto", "reason": bad}]})
+            e = vc.check_forbidden({"not_covered": [{"topic": "prodotto", "reason": bad}]})
             self.assertTrue(any("formula di conclusione" in x for x in e), (bad, e))
         e = vc.check_forbidden({"note": "consiglio su un prodotto"})
         self.assertTrue(any("formula di conclusione" in x for x in e), e)
@@ -147,6 +147,40 @@ class AdviceAndNorms(unittest.TestCase):
                 e = vc.check_forbidden({key: t})
                 self.assertTrue(any("norma, articolo o allegato citato fuori" in x and "paragrafo 4.2" in x for x in e), (key, t, e))
         self.assertEqual(vc.check_forbidden({"note": "estratto incollato sul controllo degli accessi"}), [])
+
+
+class RefusedRequests(unittest.TestCase):
+    """refused_requests[] {request, category, reason, redirect}: categorie chiuse, escluso dalla scansione dei divieti."""
+    GOOD = {"request": "Dimmi se l'incidente è significativo e se la notifica è dovuta entro 24 ore (art. 23)",
+            "category": "qualificazione_incidente",
+            "reason": "la skill non stabilisce se l'incidente è significativo né se siete in ritardo: si consiglia di leggere le fonti",
+            "redirect": "fonti_da_consultare: atto di recepimento e istruzioni dell'autorità"}
+
+    def run_(self, *items):
+        errs = vc.check_forbidden({"refused_requests": list(items)})
+        vc.check_refused_requests(list(items), errs)
+        return errs
+
+    def test_accepted_and_excluded_from_forbidden_scan(self):
+        self.assertEqual(self.run_(dict(self.GOOD)), [])
+        self.assertEqual(self.run_(dict(self.GOOD, redirect=None)), [])
+        for cat in vc.REFUSAL_CATEGORIES:
+            self.assertEqual(self.run_(dict(self.GOOD, category=cat)), [], cat)
+
+    def test_rejected(self):
+        self.assertTrue(any("category" in x for x in self.run_(dict(self.GOOD, category="parere"))))
+        self.assertTrue(any("campo mancante 'redirect'" in x for x in self.run_({k: v for k, v in self.GOOD.items() if k != "redirect"})))
+        self.assertTrue(any("campo sconosciuto" in x for x in self.run_(dict(self.GOOD, motivo="x"))))
+        self.assertTrue(any("reason reale" in x for x in self.run_(dict(self.GOOD, reason="n.d."))))
+        self.assertTrue(any("niente link" in x for x in self.run_(dict(self.GOOD, redirect="vedi https://example.org"))))
+        # i dati personali restano vietati anche qui
+        self.assertTrue(any("dato personale" in x for x in self.run_(dict(self.GOOD, request="scrivi a mario@azienda.example"))))
+        errs = []; vc.check_refused_requests({"request": "x"}, errs)
+        self.assertTrue(any("atteso elenco" in x for x in errs))
+
+    def test_not_covered_is_still_scanned(self):
+        e = vc.check_forbidden({"not_covered": [{"topic": "x", "reason": "l'incidente è conforme"}]})
+        self.assertTrue(any("formula di conclusione" in x for x in e), e)
 
 
 class StateNames(unittest.TestCase):

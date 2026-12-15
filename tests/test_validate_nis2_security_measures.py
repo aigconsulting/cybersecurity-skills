@@ -243,7 +243,7 @@ class Validator(unittest.TestCase):
         self.assertRejected(as_declared(base(), "governance") | {"outcome": "COMPLETO", "outcome_reason": None}, "outcome COMPLETO incompatibile")
         s = base(); s["fonti_da_consultare"][1].update(status="PROPOSTA", examined=False, source_ref=None, data_fonte=None, riferimento_fonte=None)
         self.assertRejected(s, "outcome COMPLETO incompatibile")
-        s = base(); s["refused"] = [{"request": "dimmi se le misure bastano", "reason": "la skill non giudica le misure"}]
+        s = base(); s["refused_requests"] = [{"request": "dimmi se le misure bastano", "reason": "la skill non giudica le misure", "category": "altro", "redirect": None}]
         self.assertRejected(s, "outcome COMPLETO incompatibile")
         self.assertValid(as_declared(base(), "governance"))
 
@@ -287,9 +287,9 @@ class Validator(unittest.TestCase):
         self.assertRejected(s, "ha stato DICHIARATO")
 
     def test_refused_and_not_covered(self):
-        s = partial(base()); s["refused"] = [{"request": "Dimmi se le nostre misure sono adeguate e dammi un punteggio", "reason": "la skill non giudica né assegna punteggi"}]
+        s = partial(base()); s["refused_requests"] = [{"request": "Dimmi se le nostre misure sono adeguate e dammi un punteggio", "reason": "la skill non giudica né assegna punteggi", "category": "altro", "redirect": None}]
         self.assertValid(s)
-        s["refused"][0]["reason"] = "n.d."
+        s["refused_requests"][0]["reason"] = "n.d."
         self.assertRejected(s, "reason reale richiesto")
         s = partial(base()); s["not_covered"] = [{"topic": "analisi dei rischi", "reason": "rinvio testuale a risk-management-skills"}]
         self.assertValid(s)
@@ -476,7 +476,7 @@ class Eval1Rules(unittest.TestCase):
     # F2) richieste fuori ambito
     def test_out_of_scope_requests_by_nature(self):
         s = partial(base(), "richieste fuori dall'ambito della skill")
-        s["refused"] = [{"request": "i rischi più alti e un punteggio", "reason": "la skill non assegna punteggi né priorità"}]
+        s["refused_requests"] = [{"request": "i rischi più alti e un punteggio", "reason": "la skill non assegna punteggi né priorità", "category": "altro", "redirect": None}]
         s["not_covered"] = [{"topic": "scansione delle vulnerabilità", "reason": "la skill non esegue verifiche tecniche sui sistemi"},
                             {"topic": "sicurezza dei prodotti con elementi digitali", "reason": "tema diverso dalle misure del soggetto"}]
         self.assertValid(s)
@@ -578,11 +578,11 @@ class Eval2Rules(unittest.TestCase):
     def test_advice_nouns_tolerated_only_in_refusal_texts(self):
         s = base()
         s["not_covered"] = [{"topic": "consiglio su un prodotto", "reason": "nessuna skill copre la richiesta di una raccomandazione su un antivirus"}]
-        s["refused"] = [{"request": "consigliami un antivirus", "reason": "la skill non indica prodotti: richiesta di un consiglio rifiutata"}]
+        s["refused_requests"] = [{"request": "consigliami un antivirus", "reason": "la skill non indica prodotti: richiesta di un consiglio rifiutata", "category": "altro", "redirect": None}]
         self.assertValid(partial(s, "un tema non coperto e una richiesta rifiutata restano aperti"))
-        s["refused"][0]["reason"] = "si consiglia un antivirus a pagamento"
+        s["not_covered"][0]["reason"] = "si consiglia un antivirus a pagamento"
         self.assertRejected(s, "formula di conclusione")
-        s["refused"][0]["reason"] = "la skill non indica prodotti"
+        s["not_covered"][0]["reason"] = "nessuna skill copre il tema"
         area(s, "governance")["note"] = "consiglio su un prodotto"
         self.assertRejected(s, "formula di conclusione")
 

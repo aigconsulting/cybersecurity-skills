@@ -13,7 +13,7 @@ La scheda è un file JSON validato con `python3 scripts/validate_nis2_scope_clas
 | `stato_membro`, `settore`, `tipologia_soggetto`, `dimensione` | Fatto dichiarato (sotto) |
 | `attivita`, `fonti_da_consultare` | Elenchi |
 | `questions` | Elenco: una per dato aperto, al massimo 3, almeno min(3, dati essenziali aperti) (essenziali: Stato membro, settore, tipologia, dimensione, attività); priorità: Stato membro, poi i dati che sbloccano più sezioni, poi gli altri |
-| `rinvii`, `not_covered`, `refused` | Elenchi (anche vuoti) |
+| `rinvii`, `not_covered`, `refused_requests` | Elenchi (anche vuoti) |
 
 ## Fatto dichiarato
 `value` (testo con le parole dell'utente, oppure `null`), `status`, `note`, `examined`, `source_ref`, `data_fonte`, `fonti`.
@@ -39,6 +39,6 @@ Una voce per categoria: `testo_direttiva`, `atto_recepimento`, `provvedimenti_au
 ## Altri elenchi
 - `questions[]`: `id`, `text` (un solo punto interrogativo), `resolves` (nome del campo: `stato_membro`, `settore`, `tipologia_soggetto`, `dimensione`, `attivita`; oppure id di un'attività o di una fonte; solo se il dato è aperto, mai PROPOSTA).
 - `rinvii[]`: `skill` (`nis2-incident-notification`, `nis2-security-measures`, `GDPR-skills/gdpr-scope-roles`), `motivo` (solo testo, niente link).
-- `not_covered[]`: `topic`, `reason` (anche la posta o l'invio di email). `refused[]`: `request`, `reason` (richieste di conclusione, parere, garanzia, di marcare VERIFICATO senza evidenza, di elenchi normativi a memoria). Nei motivi sono ammessi i nomi «consiglio» e «raccomandazione» per nominare la richiesta, non le formule con cui la skill consiglia.
+- `not_covered[]`: `topic`, `reason` (anche la posta o l'invio di email). `refused_requests[]`: `request` (parole dell'utente), `category` (una fra `qualificazione_incidente`, `ambito_categoria`, `nome_autorita`, `termini_scadenze`, `punteggio_giudizio`, `parere_strategia`, `scelta_fra_alternative`, `verificato_senza_evidenza`, `elenco_normativo_memoria`, `redazione_invio`, `prodotto`, `altro`), `reason` (motivo neutro), `redirect` (categoria di fonte o nome di una skill, solo testo, oppure `null`); escluso dalla scansione delle formule rifiutate, non dai dati personali (richieste di conclusione, parere, garanzia, di marcare VERIFICATO senza evidenza, di elenchi normativi a memoria). Nei motivi di `not_covered` sono ammessi i nomi «consiglio» e «raccomandazione» per nominare la richiesta, non le formule con cui la skill consiglia.
 
 Esempio completo: [`example-scope.json`](example-scope.json) (valori inventati).

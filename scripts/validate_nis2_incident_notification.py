@@ -32,9 +32,9 @@ EVID_CATEGORIE = {"registro_eventi", "comunicazioni", "valutazioni", "decisioni"
 ORIGINI = {"fonte", "dichiarato_utente", "proposto"}
 TOP_KEYS = {"scheda_version", "request_summary", "outcome", "outcome_reason", "stato_membro",
             "significativita_dichiarata", "dati_personali_coinvolti", "cronologia", "destinatari", "fasi",
-            "termini", "evidenze", "fonti_da_consultare", "questions", "rinvii", "not_covered", "refused"}
+            "termini", "evidenze", "fonti_da_consultare", "questions", "rinvii", "not_covered", "refused_requests"}
 LISTS = ("cronologia", "destinatari", "fasi", "termini", "evidenze", "fonti_da_consultare", "questions",
-         "rinvii", "not_covered", "refused")
+         "rinvii", "not_covered", "refused_requests")
 OPERATIONAL = ("cronologia", "destinatari", "fasi", "termini", "evidenze", "fonti_da_consultare", "questions")
 FACT_KEYS = vc.META | {"value"}
 FACT_STATUSES = {"VERIFICATO", "DICHIARATO", "MANCANTE", "DA_CONFERMARE", "NON_VERIFICABILE", "CONFLITTO_FONTI"}
@@ -327,7 +327,7 @@ def validate(doc):
             break
     if "VERIFICATO" not in cats.get("atto_recepimento", []):
         blockers.append("nessuna fonte 'atto_recepimento' esaminata")
-    if doc["questions"] or doc["refused"] or doc["not_covered"]:
+    if doc["questions"] or doc["refused_requests"] or doc["not_covered"]:
         blockers.append("domande aperte, richieste rifiutate o temi non coperti")
     if outcome in vc.OUTCOMES and not na and not blocked_data and not blocked_fonti:
         missing = sorted(CATEGORIE - set(cats))

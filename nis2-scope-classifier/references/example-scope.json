@@ -64,5 +64,5 @@
     {"skill": "nis2-security-measures", "motivo": "le misure di gestione del rischio si trattano nella scheda dedicata"}
   ],
   "not_covered": [],
-  "refused": []
+  "refused_requests": []
 }

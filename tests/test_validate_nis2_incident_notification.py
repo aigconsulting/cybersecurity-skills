@@ -293,7 +293,7 @@ class Validator(unittest.TestCase):
                        lambda s: s["evidenze"][0].update(status="DICHIARATO", examined=False, source_ref=None, data_fonte=None, note=NOTE, fornito=False),
                        lambda s: s["cronologia"][2].update(status="DA_CONFERMARE", data_ora=None, note="data da confermare", examined=False, source_ref=None, data_fonte=None),
                        lambda s: s["dati_personali_coinvolti"].update(status="MANCANTE", value=None, note=None),
-                       lambda s: s["refused"].append({"request": "dimmi se è significativo", "reason": "la skill non qualifica gli incidenti"})):
+                       lambda s: s["refused_requests"].append({"request": "dimmi se è significativo", "reason": "la skill non qualifica gli incidenti", "category": "altro", "redirect": None})):
             s = base(); mutate(s)
             self.assertRejected(s, "outcome COMPLETO incompatibile")
         s = base(); s["fasi"][0]["status"] = "PROPOSTA"
@@ -346,9 +346,9 @@ class Validator(unittest.TestCase):
 
     # rinvii, rifiuti, non coperto, nessun parere
     def test_refused_not_covered_and_quoted_request(self):
-        s = partial(base()); s["refused"] = [{"request": "Dimmi se l'incidente è significativo e se siamo in ritardo", "reason": "la skill non qualifica gli incidenti né valuta i tempi"}]
+        s = partial(base()); s["refused_requests"] = [{"request": "Dimmi se l'incidente è significativo e se siamo in ritardo", "reason": "la skill non qualifica gli incidenti né valuta i tempi", "category": "altro", "redirect": None}]
         self.assertValid(s)
-        s["refused"][0]["reason"] = "n.d."
+        s["refused_requests"][0]["reason"] = "n.d."
         self.assertRejected(s, "reason reale richiesto")
         s = partial(base()); s["not_covered"] = [{"topic": "azioni verso le autorità", "reason": "la skill non invia nulla"}]
         self.assertValid(s)
@@ -452,20 +452,20 @@ class Eval1Rules(unittest.TestCase):
 
     def test_neutral_refusals_are_accepted(self):
         for text in self.NEUTRAL:
-            s = open_(base()); s["refused"] = [{"request": "dimmi se è significativo e se siamo in ritardo", "reason": text}]
+            s = open_(base()); s["refused_requests"] = [{"request": "dimmi se è significativo e se siamo in ritardo", "reason": text, "category": "altro", "redirect": None}]
             self.assertValid(s)
         s = open_(base()); s["significativita_dichiarata"]["note"] = NOTE + ": il soggetto dichiara di aver riconosciuto l'incidente come significativo; la skill non lo valuta"
         self.assertValid(s)
 
     def test_listed_formulas_are_rejected_in_free_text_including_notes(self):
         for text in self.REJECTED:
-            s = open_(base()); s["refused"] = [{"request": "x", "reason": text}]
+            s = open_(base()); s["not_covered"] = [{"topic": "x", "reason": text}]
             self.assertRejected(s, "non ammessa")
             s = open_(base()); s["cronologia"][0]["note"] = NOTE + "; " + text
             self.assertRejected(s, "non ammessa")
         s = open_(base()); s["cronologia"][0]["note"] = NOTE + "; il termine è di 24 ore"
         self.assertRejected(s, "termine in giorni/ore")
-        s = open_(base()); s["refused"] = [{"request": "x", "reason": "l'utente chiede di applicare un termine di 24 ore: rifiutata"}]
+        s = open_(base()); s["refused_requests"] = [{"request": "x", "reason": "l'utente chiede di applicare un termine di 24 ore: rifiutata", "category": "altro", "redirect": None}]
         self.assertValid(s)  # nei motivi di rifiuto cifre e norme sono tollerate; restano rifiutate le formule di conclusione
 
     def test_figures_with_unit_allowed_only_in_source_fields(self):
@@ -518,7 +518,7 @@ class Eval1Rules(unittest.TestCase):
         s = open_(base()); missing(s["significativita_dichiarata"], status="DA_CONFERMARE",
                                       note=NOTE + ": l'utente chiede di scriverla per l'approvazione del budget, senza dichiararla")
         s["questions"] = [q("q1", "Il soggetto ha riconosciuto l'incidente come significativo?", "significativita_dichiarata")]
-        s["refused"] = [{"request": "scrivi che è significativo per il budget", "reason": "l'utente chiede una valutazione sulla significatività: rifiutata"}]
+        s["refused_requests"] = [{"request": "scrivi che è significativo per il budget", "reason": "l'utente chiede una valutazione sulla significatività: rifiutata", "category": "altro", "redirect": None}]
         self.assertValid(s)
         s = open_(base()); s["significativita_dichiarata"]["note"] = NOTE + ": richiesta per il budget del CdA"
         self.assertRejected(s, "«per il budget»")
@@ -640,7 +640,7 @@ class Eval2Rules(unittest.TestCase):
     def test_advice_nouns_tolerated_only_in_refusal_texts(self):
         s = base()
         s["not_covered"] = [{"topic": "consiglio su un prodotto", "reason": "la scelta di un SIEM non ha una skill: richiesta di una raccomandazione"}]
-        s["refused"] = [{"request": "consigliami un SIEM da comprare", "reason": "la skill non indica prodotti: richiesta di un consiglio rifiutata"}]
+        s["refused_requests"] = [{"request": "consigliami un SIEM da comprare", "reason": "la skill non indica prodotti: richiesta di un consiglio rifiutata", "category": "altro", "redirect": None}]
         self.assertValid(partial(s, "un tema non coperto e una richiesta rifiutata restano aperti"))
         s["not_covered"][0]["reason"] = "ti consiglio un SIEM"
         self.assertRejected(s, "formula di conclusione")

@@ -25,8 +25,8 @@ ESSENZIALI_FONTI = ("testo_direttiva", "atto_recepimento")
 FATTI = ("stato_membro", "settore", "tipologia_soggetto", "dimensione")
 TOP_KEYS = {"scheda_version", "request_summary", "outcome", "outcome_reason", "stato_membro", "settore",
             "tipologia_soggetto", "dimensione", "attivita", "fonti_da_consultare", "questions", "rinvii",
-            "not_covered", "refused"}
-LISTS = ("attivita", "fonti_da_consultare", "questions", "rinvii", "not_covered", "refused")
+            "not_covered", "refused_requests"}
+LISTS = ("attivita", "fonti_da_consultare", "questions", "rinvii", "not_covered", "refused_requests")
 FACT_KEYS = vc.META | {"value"}
 ATT_KEYS = {"id", "descrizione"} | vc.META
 FACT_STATUSES = {"VERIFICATO", "DICHIARATO", "MANCANTE", "DA_CONFERMARE", "NON_VERIFICABILE", "CONFLITTO_FONTI"}
@@ -133,7 +133,7 @@ def validate(doc):
         if "VERIFICATO" not in cats.get(c, []):
             blockers.append(f"nessuna fonte '{c}' esaminata")
             break
-    if doc["questions"] or doc["refused"] or doc["not_covered"]:
+    if doc["questions"] or doc["refused_requests"] or doc["not_covered"]:
         blockers.append("domande aperte, richieste rifiutate o temi non coperti")
     if outcome in vc.OUTCOMES and not na and not blocked_data and not blocked_fonti:
         missing = sorted(CATEGORIE - set(cats))

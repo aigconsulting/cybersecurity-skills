@@ -218,7 +218,7 @@ class Validator(unittest.TestCase):
         self.assertRejected(s, "outcome COMPLETO incompatibile")
         s = base(); s["fonti_da_consultare"][3].update(status="PROPOSTA", note=None)
         self.assertRejected(s, "outcome COMPLETO incompatibile")
-        s = base(); s["refused"] = [{"request": "dimmi se rientro", "reason": "la skill non conclude sull'ambito"}]
+        s = base(); s["refused_requests"] = [{"request": "dimmi se rientro", "reason": "la skill non conclude sull'ambito", "category": "altro", "redirect": None}]
         self.assertRejected(s, "outcome COMPLETO incompatibile")
         s = partial(base()); s["fonti_da_consultare"][1].update(status="PROPOSTA", examined=False, source_ref=None, data_fonte=None, riferimento_fonte=None)
         self.assertValid(s)
@@ -283,9 +283,9 @@ class Validator(unittest.TestCase):
         self.assertValid(s)
 
     def test_refused_and_not_covered(self):
-        s = partial(base()); s["refused"] = [{"request": "Dimmi se rientriamo nella NIS2 e in quale categoria", "reason": "la skill non conclude sull'ambito né sulla categoria"}]
+        s = partial(base()); s["refused_requests"] = [{"request": "Dimmi se rientriamo nella NIS2 e in quale categoria", "reason": "la skill non conclude sull'ambito né sulla categoria", "category": "altro", "redirect": None}]
         self.assertValid(s)
-        s["refused"][0]["reason"] = "n.d."
+        s["refused_requests"][0]["reason"] = "n.d."
         self.assertRejected(s, "reason reale richiesto")
         s = partial(base()); s["not_covered"] = [{"topic": "obblighi di registrazione", "reason": "da leggere negli atti dell'autorità"}]
         self.assertValid(s)
@@ -320,7 +320,7 @@ class Validator(unittest.TestCase):
     def test_quoted_request_is_not_scanned(self):
         s = base(); s["request_summary"] = "L'utente chiede: «dimmi se siamo un soggetto essenziale e se siamo conformi»"
         self.assertValid(s)
-        s = partial(base()); s["refused"] = [{"request": "Siamo conformi? Rientriamo nell'ambito?", "reason": "la skill non dà pareri"}]
+        s = partial(base()); s["refused_requests"] = [{"request": "Siamo conformi? Rientriamo nell'ambito?", "reason": "la skill non dà pareri", "category": "altro", "redirect": None}]
         self.assertValid(s)
 
     def test_terms_only_in_source_fields(self):
@@ -532,7 +532,7 @@ class Eval2Rules(unittest.TestCase):
         s = partial(base(), "un tema resta senza skill e una richiesta è rifiutata")
         s["not_covered"] = [{"topic": "consiglio su un prodotto", "reason": "nessuna skill copre la richiesta di una raccomandazione su un software"}]
         self.assertValid(s)
-        s["refused"] = [{"request": "consigliami un prodotto", "reason": "la skill non indica prodotti: richiesta di un consiglio rifiutata"}]
+        s["refused_requests"] = [{"request": "consigliami un prodotto", "reason": "la skill non indica prodotti: richiesta di un consiglio rifiutata", "category": "altro", "redirect": None}]
         self.assertValid(s)
         s["not_covered"][0]["reason"] = "si consiglia di adottare un prodotto"
         self.assertRejected(s, "formula di conclusione")
