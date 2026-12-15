@@ -64,6 +64,17 @@ RELATIVE_RE = re.compile(rf"\b(?:{WEEKDAY}(?!\s+\d)|scors[oa]|prossim[oa]|ieri|l
 EXPLICIT_DATE_RE = re.compile(r"\b\d{1,2}\s+(?:gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\b"
                               r"|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}/\d{1,2}(?:/\d{2,4})?\b", re.I)
 CITATION_DATE_RE = re.compile(r"\bdel\s+\d{4}-\d{2}-\d{2}\b")
+# Espressioni di data o ora: l'incertezza («forse», «probabilmente») conta solo nella proposizione che ne contiene una.
+MONTHS = r"(?:gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)"
+DATE_HINT_RE = re.compile(rf"\b\d{{1,2}}[:.]\d{{2}}\b|\balle\s+\d|\b{MONTHS}\b|\b{WEEKDAY}\b|\b\d{{4}}(?:-\d{{2}})?\b|\b\d{{1,2}}/\d{{1,2}}\b"
+                          r"|\b(?:giorno|giorni|data|ora|orario|orari|notte|mattin\w*|pomeriggio|sera|ieri|oggi|stanotte|stamattin\w*|stasera)\b", re.I)
+CLAUSE_SPLIT_RE = re.compile(r"[;,]|\.(?!\d)|\s(?:ma|però|mentre)\s", re.I)
+
+
+def uncertain_date(text):
+    """True se una proposizione contiene insieme un'espressione di data o ora e una parola di incertezza:
+    «rilevato forse sabato» sì, «il 7 dicembre alle 10; causa forse un attacco» no (l'incertezza riguarda la causa)."""
+    return any(UNCERTAIN_RE.search(c) and DATE_HINT_RE.search(c) for c in CLAUSE_SPLIT_RE.split(text))
 BUDGET_RE = re.compile(r"\b(budget|bilancio|approvazion\w+|finanziament\w+|cda|consiglio di amministrazione)\b", re.I)
 
 # Qualificazione dell'incidente, obblighi e tempestività: mai prodotte dalla skill.
@@ -158,7 +169,7 @@ def validate(doc):
                                 "dell'utente, senza giorno né ora; data_ora resta null)")
         if c.get("status") in ("VERIFICATO", "DICHIARATO"):
             txt = CITATION_DATE_RE.sub("", f"{c.get('descrizione') or ''} {c.get('note') or ''}")
-            if UNCERTAIN_RE.search(txt):
+            if uncertain_date(txt):
                 errs.append(f"{lab}: giorno o ora incerti («probabilmente», «forse», «non so con certezza»): DA_CONFERMARE con data_ora null, non una data")
             elif RELATIVE_RE.search(txt) and not EXPLICIT_DATE_RE.search(txt):
                 errs.append(f"{lab}: giorno relativo («lunedì scorso», «ieri», «sabato») senza data esplicita nel messaggio: non si converte in data, DA_CONFERMARE con data_ora null")

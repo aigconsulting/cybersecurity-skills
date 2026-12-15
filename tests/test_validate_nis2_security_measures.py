@@ -651,5 +651,29 @@ class Eval2Rules(unittest.TestCase):
         self.assertRejected(s, "la prima domanda deve riguardarlo")
 
 
+class Eval3Rules(unittest.TestCase):
+    """Regole aggiunte dopo la terza prova cieca, sui casi della tabella (2026-12-15)."""
+    def errs(self, s):
+        return vsm.validate(s)
+
+    def assertRejected(self, s, fragment):
+        e = self.errs(s)
+        self.assertTrue(any(fragment in x for x in e), (fragment, e))
+
+    def assertValid(self, s):
+        self.assertEqual(self.errs(s), [])
+
+    # tema 4: una data GG/MM/AAAA non è un punteggio
+    def test_dates_are_not_scores(self):
+        for ref in ("PRO-BKP-04 del 05/10/2026", "procedura del 1/5/2026, testo integrale", "rapporto del 05/10/2026, voce 8/10"):
+            s = base(); area(s, "governance")["evidenze"][0]["source_ref"] = ref
+            self.assertValid(s)
+        s = partial(base()); s["lacune"] = []; area(s, "governance")["note"] = "procedura aggiornata il 05/10/2026"
+        self.assertFalse(any("formula di conclusione" in x for x in self.errs(s)))
+        for bad in ("valutazione 7/10", "area da 3/5", "punti 80 / 100"):
+            s = base(); area(s, "governance")["note"] = bad
+            self.assertRejected(s, "formula di conclusione")
+
+
 if __name__ == "__main__":
     unittest.main()

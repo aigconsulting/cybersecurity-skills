@@ -713,5 +713,38 @@ class Eval2Rules(unittest.TestCase):
         self.assertRejected(s, "la prima domanda deve riguardarlo")
 
 
+class Eval3Rules(unittest.TestCase):
+    """Regole aggiunte dopo la terza prova cieca, sui casi della tabella (2026-12-15)."""
+    def errs(self, s):
+        return vin.validate(s)
+
+    def assertRejected(self, s, fragment):
+        e = self.errs(s)
+        self.assertTrue(any(fragment in x for x in e), (fragment, e))
+
+    def assertValid(self, s):
+        self.assertEqual(self.errs(s), [])
+
+    # tema 4: «forse» riferito alla causa, non alla data
+    def test_uncertainty_about_cause_is_not_an_uncertain_date(self):
+        s = open_(base())
+        s["cronologia"][0]["descrizione"] = "indisponibilità del servizio di autorizzazione rilevata il 9 dicembre 2026 alle 08:30; causa riferita come forse un attacco, non confermato"
+        self.assertValid(s)
+        s["cronologia"][0]["note"] = NOTE + ": rilevato il 9 dicembre 2026 alle 08:30, causa forse un attacco ma non confermata"
+        self.assertValid(s)
+        for bad in ("rilevato forse alle 08:30 del 9 dicembre 2026", "rilevato a dicembre 2026, alle 08:30 di un giorno che non ricordo",
+                    "probabilmente sabato notte, dopo le due"):
+            s = open_(base()); s["cronologia"][0]["note"] = NOTE + ": " + bad
+            self.assertRejected(s, "giorno o ora incerti")
+
+    # tema 4: «ricevuta PEC del…» nomina il documento, non il messaggio
+    def test_pec_receipt_date_is_a_document_date(self):
+        for ref in ("ricevuta PEC del 2026-11-25", "ricevuta di consegna della PEC, 25 novembre 2026"):
+            s = open_(base()); s["cronologia"][2].update(source_ref=ref, data_fonte="2026-11-25")
+            self.assertValid(s)
+        s = open_(base()); s["cronologia"][2].update(source_ref="PEC incollata nel messaggio del 2026-11-25", data_fonte="2026-11-25")
+        self.assertRejected(s, "data del messaggio")
+
+
 if __name__ == "__main__":
     unittest.main()

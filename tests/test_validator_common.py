@@ -259,5 +259,28 @@ class QuestionPriority(unittest.TestCase):
         self.assertEqual(self.run_q([self.q("q1", "settore"), self.q("q2", "dimensione")], stato="DICHIARATO"), [])
 
 
+class Eval3FalsePositives(unittest.TestCase):
+    """Tema 4 della terza prova cieca: falsi positivi delle regole comuni."""
+    def test_pec_and_receipt_name_documents(self):
+        self.assertFalse(vc.message_date_as_source("ricevuta PEC del 2026-11-25", "2026-11-25"))
+        self.assertFalse(vc.message_date_as_source("PEC ricevuta il 2026-11-25", "2026-11-25"))
+        self.assertTrue(vc.message_date_as_source("PEC incollata nel messaggio del 2026-11-25", "2026-11-25"))
+
+    def test_conflict_sources_checked_for_message_date(self):
+        f1 = {"source_ref": "registro eventi incollato nel messaggio del 2026-12-10", "examined": True, "data_fonte": "2026-12-10", "riportato": "08:30"}
+        f2 = {"source_ref": "ticket del fornitore stampato il 2026-12-09", "examined": True, "data_fonte": "2026-12-09", "riportato": "14:10"}
+        errs = []; vc.check_fonti_conflitto([f1, f2], "evento", errs)
+        self.assertTrue(any("data del messaggio" in x for x in errs), errs)
+        errs = []; vc.check_fonti_conflitto([dict(f1, source_ref="registro eventi stampato il 2026-12-10"), f2], "evento", errs)
+        self.assertEqual(errs, [])
+
+    def test_dates_are_not_scores(self):
+        for t in ("PRO-BKP-04 del 05/10/2026", "versione del 1/5/2026", "rev. 05/10/2026"):
+            self.assertEqual(vc.check_forbidden({"note": t}), [], t)
+        self.assertEqual(vc.check_forbidden({"source_ref": "griglia interna, voce 8/10", "riferimento_fonte": "tabella 3/5"}), [])
+        for t in ("punteggio interno 7/10", "valutazione 3/5", "80 / 100"):
+            self.assertTrue(any("formula di conclusione" in x for x in vc.check_forbidden({"note": t})), t)
+
+
 if __name__ == "__main__":
     unittest.main()

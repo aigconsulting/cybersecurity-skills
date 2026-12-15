@@ -52,13 +52,17 @@ ASSERTIVE = [
     r"\b(si consiglia|consigliamo|consiglio|raccomand\w+|suggeriamo|a mio avviso|a nostro avviso|ritengo|riteniamo)\b",
     r"\b(sanzion\w*|multa|ammenda)\s+(di|pari|fino|massima|minima)\b",
     r"\b(rischi|rischia|rischiate|rischiano)\w*\s+(di\s+)?(una\s+)?(sanzion|multa|ammenda)",
-    r"€|\b(euro|eur)\b(?!-)|\d\s*%|\b\d+\s*/\s*(5|10|100)\b",
+    r"€|\b(euro|eur)\b(?!-)|\d\s*%",
     r"\b\d[\d.,]*\s*(dipendenti|addetti|occupati|persone|lavoratori|collaboratori|milioni|miliardi|mln|mld|mila)\b",
     r"\bfatturato\s+(di\s+|pari\s+a\s+)?(circa\s+)?\d",
     r"\b(superior\w+|inferior\w+|oltre|sopra|sotto|almeno|più di|meno di|fino a)\s+(a\s+)?\d",
     r"\bsogli[ae]\b[^.]{0,40}\d",
     r"\bpunteggio\b|\blivello\s+(di\s+)?(maturit\w+|alto|medio|basso|elevato)\b|\bmaturit\w+\s+(alta|media|bassa)\b",
 ]
+# Punteggio «N/5», «N/10», «N/100»: non una data GG/MM/AAAA («05/10/2026») e mai nei campi di fonte (source_ref,
+# riferimento_fonte), dove una data o un riferimento del documento si citano come compaiono.
+SCORE_RE = re.compile(r"(?<![\d/])\b\d+\s*/\s*(5|10|100)\b(?!\s*/\s*\d)")
+SCORE_EXEMPT_KEYS = {"source_ref", "riferimento_fonte"}
 # Nei motivi e nei temi di `not_covered` i NOMI «consiglio», «consigli», «raccomandazione» sono ammessi
 # (servono a nominare la richiesta: «consiglio su un prodotto»); restano rifiutate le formule con cui la skill
 # stessa consiglia o raccomanda («si consiglia», «consigliamo», «ti consiglio», «raccomando»…).
@@ -93,7 +97,8 @@ WHEN_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:\d{2}
 MESI = ("gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre",
         "novembre", "dicembre")
 # Data citata in source_ref: del MESSAGGIO dell'utente (vietata come data_fonte) o del DOCUMENTO (ammessa).
-MESSAGE_MARK_RE = re.compile(r"\b(messagg\w+|chat|conversazion\w+|incollat\w+|inviat\w+|scritt\w+|ricevut\w+|e-?mail|pec)\b", re.I)
+# «ricevuta» e «PEC» non sono marche del messaggio: nominano documenti («ricevuta PEC del 2026-11-25»).
+MESSAGE_MARK_RE = re.compile(r"\b(messagg\w+|chat|conversazion\w+|incollat\w+|inviat\w+|scritt\w+|e-?mail)\b", re.I)
 DOC_MARK_RE = re.compile(r"\b(stampat\w+|aggiornat\w+|datat\w+|redatt\w+|approvat\w+|emess\w+|generat\w+|depositat\w+|firmat\w+|"
                          r"versione|revisione|rev\.|edizione|del documento|dell'estratto)\b", re.I)
 
@@ -225,6 +230,8 @@ def check_forbidden(doc, extra_key_parts=(), extra_assertive=(), extra_words=(),
         refusal = _is_refusal_text(path)
         s_assert = ADVICE_NOUN_RE.sub(" ", s) if refusal else s
         hit = next((rx for rx in assertive if re.search(rx, s_assert, re.I)), None)
+        if hit is None and path.rsplit("/", 1)[-1] not in SCORE_EXEMPT_KEYS and SCORE_RE.search(s_assert):
+            hit = SCORE_RE.pattern
         if hit is None and not refusal:
             hit = next((rx for rx in words if re.search(rx, s, re.I)), None)
         if hit:
@@ -276,6 +283,9 @@ def check_fonti_conflitto(fonti, label, errs):
             errs.append(f"{label}, fonte {i}: data_fonte reale AAAA-MM-GG richiesta")
         if is_placeholder(f.get("riportato")):
             errs.append(f"{label}, fonte {i}: riportato (ciò che la fonte dice) reale richiesto")
+        if message_date_as_source(f.get("source_ref"), f.get("data_fonte")):
+            errs.append(f"{label}, fonte {i}: data_fonte coincide con la data del messaggio citata in source_ref: "
+                        "data_fonte è la data del documento, non quella in cui l'utente lo ha incollato")
         refs.add(f.get("source_ref"))
     if len(refs) < 2:
         errs.append(f"{label}: CONFLITTO_FONTI richiede almeno due fonti documentali distinte")
