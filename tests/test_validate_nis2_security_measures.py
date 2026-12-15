@@ -155,7 +155,7 @@ class Validator(unittest.TestCase):
             a.update(status="CONFLITTO_FONTI", evidenze=[], fonti=[
                 {"source_ref": "politica A", "examined": True, "data_fonte": "2026-12-10", "riportato": "regole interne"},
                 {"source_ref": "verbale B", "examined": True, "data_fonte": "2026-12-09", "riportato": "regole diverse"}])
-            s["lacune"].append({"id": "l1", "area_id": "autenticazione", "descrizione": "due documenti in contrasto, non ancora riconciliati", "status": "MANCANTE", "note": None})
+            s["lacune"].append({"id": "l1", "area_id": "autenticazione", "descrizione": "due documenti in contrasto, non ancora riconciliati", "status": "DA_CONFERMARE", "note": "contrasto da riconciliare con l'utente"})
             return partial(s, "due documenti esaminati sono in contrasto sull'autenticazione")
         self.assertValid(conflict(base()))
         s = conflict(base()); area(s, "autenticazione")["fonti"].pop()
@@ -618,6 +618,7 @@ class Eval2Rules(unittest.TestCase):
         for k in ("aree", "lacune", "documentazione_da_raccogliere", "fonti_da_consultare", "questions"):
             s[k] = []
         s["outcome"], s["outcome_reason"] = "PARZIALE", "la skill non si applica: soggetto fuori dall'Unione"
+        missing(s["ambito_scheda"], status="NON_APPLICABILE", note="Stato membro fuori dall'Unione: ambito non indicato e non richiesto")
         self.assertValid(s)
 
     # affermazioni opposte di consulenti senza documenti: DA_CONFERMARE, non CONFLITTO_FONTI
@@ -683,6 +684,52 @@ class Eval3Rules(unittest.TestCase):
         self.assertValid(s)
         s["refused_requests"][0]["category"] = "autorita"
         self.assertRejected(s, "category 'autorita' non ammessa")
+
+    # tema 8: casi limite di registrazione
+    def test_conflict_area_keeps_verified_extracts_and_gap_da_confermare(self):
+        s = partial(base(), "due estratti esaminati sono in contrasto sull'autenticazione")
+        a = area(s, "autenticazione")
+        ev = a["evidenze"][0]
+        a.update(status="CONFLITTO_FONTI", note="due estratti esaminati in contrasto", fonti=[
+            {"source_ref": "procedura accessi v1.4 del 2026-06-10, par. 5.2", "examined": True, "data_fonte": "2026-06-10", "riportato": "due fattori per tutti"},
+            {"source_ref": "verbale di audit del 2026-10-28, par. 3.1", "examined": True, "data_fonte": "2026-10-28", "riportato": "sola password per l'amministrazione"}])
+        a["evidenze"] = [dict(ev, id="ev-a1", source_ref="procedura accessi v1.4 del 2026-06-10, par. 5.2", data_fonte="2026-06-10", copertura="estratto",
+                              note="la parte incollata sull'accesso remoto"),
+                         dict(ev, id="ev-a2", source_ref="verbale di audit del 2026-10-28, par. 3.1", data_fonte="2026-10-28", copertura="estratto",
+                              note="la parte incollata sull'accesso remoto per l'amministrazione")]
+        s["lacune"] = [{"id": "l-aut", "area_id": "autenticazione", "descrizione": "contrasto fra i due estratti, da riconciliare",
+                        "status": "DA_CONFERMARE", "note": "l'utente indica quale documento descrive la pratica in uso"}]
+        self.assertValid(s)
+        s["lacune"][0].update(status="MANCANTE", note=None)
+        self.assertRejected(s, "la lacuna sul contrasto da riconciliare è DA_CONFERMARE")
+
+    def test_scope_with_state_not_applicable(self):
+        def na(s):
+            partial(s, "l'utente dichiara di non operare nell'Unione")
+            s["stato_membro"].update(status="NON_APPLICABILE", value=None, note="«sede e attività solo in Canada», messaggio del 2026-12-11")
+            for k in vsm.OPERATIONAL:
+                s[k] = []
+            s["rinvii"] = []
+            return s
+        s = na(base()); s["ambito_scheda"].update(status="NON_APPLICABILE", value=None, note="Stato membro fuori dall'Unione: ambito non richiesto")
+        self.assertValid(s)
+        self.assertValid(na(base()))  # ambito dichiarato dall'utente
+        s = na(base()); s["ambito_scheda"].update(status="MANCANTE", value=None, note=None)
+        self.assertRejected(s, "con Stato membro NON_APPLICABILE l'ambito")
+        s = partial(base()); s["ambito_scheda"].update(status="NON_APPLICABILE", value=None, note="x non applicabile")
+        self.assertRejected(s, "NON_APPLICABILE solo con Stato membro NON_APPLICABILE")
+
+    def test_declared_practice_without_document(self):
+        s = partial(base(), "formazione solo dichiarata, nessun documento")
+        a = area(s, "igiene_formazione")
+        a.update(status="DICHIARATO", note="dichiarato nel messaggio dell'utente del 2026-12-11: «facciamo formazione ogni anno»", evidenze=[
+            {"id": "ev-f1", "descrizione": "pratica dichiarata (formazione annuale), nessun documento", "fornito": False, "copertura": None,
+             "status": "DICHIARATO", "note": "dichiarato nel messaggio dell'utente del 2026-12-11", "examined": False,
+             "source_ref": None, "data_fonte": None, "fonti": []}])
+        s["lacune"] = [{"id": "l-f", "area_id": "igiene_formazione", "descrizione": "documento non fornito, quindi non esaminato", "status": "MANCANTE", "note": None}]
+        self.assertValid(s)
+        a["evidenze"][0]["copertura"] = "integrale"
+        self.assertRejected(s, "copertura solo per un documento fornito")
 
 
 if __name__ == "__main__":

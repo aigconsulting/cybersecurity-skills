@@ -9,7 +9,7 @@ La scheda è un file JSON validato con `python3 scripts/validate_nis2_security_m
 | `scheda_version` | `"1.0"` |
 | `request_summary` | Sintesi o citazione della richiesta, senza dati personali non necessari |
 | `outcome`, `outcome_reason` | Esito (regole in `SKILL.md`); `outcome_reason` è `null` se COMPLETO, altrimenti motivo reale (almeno 15 caratteri) |
-| `stato_membro`, `ambito_scheda` | Fatto dichiarato (sotto); `stato_membro` ammette NON_APPLICABILE con `value` null. «Siamo in Italia» detto espressamente: DICHIARATO, come le formule che nominano lo Stato («sede e operazioni a Salisburgo, Austria», «lavoriamo in Italia»); la città senza lo Stato è un indizio; i clienti in un altro Stato vanno in `not_covered`. Stato membro con un solo indizio (sede in una città o regione, nome che indica un luogo o un tipo di ente, lingua, dominio): DA_CONFERMARE, `value` null, nota che cita l'indizio, prima domanda «in quale Stato membro?»; con la sola forma societaria («S.r.l.»): MANCANTE. Un soggetto con sedi in due Stati: DA_CONFERMARE, nota con i due Stati, domanda «per quale Stato vuoi la scheda?». Ambito: il solo nome della società è DA_CONFERMARE finché non si dice l'intero soggetto, un sistema, un servizio o una sede |
+| `stato_membro`, `ambito_scheda` | Fatto dichiarato (sotto); `stato_membro` ammette NON_APPLICABILE con `value` null; `ambito_scheda` NON_APPLICABILE solo con Stato membro NON_APPLICABILE (e allora mai MANCANTE o DA_CONFERMARE). «Siamo in Italia» detto espressamente: DICHIARATO, come le formule che nominano lo Stato («sede e operazioni a Salisburgo, Austria», «lavoriamo in Italia»); la città senza lo Stato è un indizio; i clienti in un altro Stato vanno in `not_covered`. Stato membro con un solo indizio (sede in una città o regione, nome che indica un luogo o un tipo di ente, lingua, dominio): DA_CONFERMARE, `value` null, nota che cita l'indizio, prima domanda «in quale Stato membro?»; con la sola forma societaria («S.r.l.»): MANCANTE. Un soggetto con sedi in due Stati: DA_CONFERMARE, nota con i due Stati, domanda «per quale Stato vuoi la scheda?». Ambito: il solo nome della società è DA_CONFERMARE finché non si dice l'intero soggetto, un sistema, un servizio o una sede |
 | `aree_etichette_di_lavoro` | `true`: dichiara che le aree sono etichette di lavoro, non l'elenco normativo |
 | `aree` | Vuoto solo con NON_APPLICABILE; altrimenti le dodici aree, anche con esito BLOCCATO_DA_DATI o BLOCCATO_DA_FONTI (MANCANTE se non c'è evidenza, DA_CONFERMARE se è dubbia, DICHIARATO o VERIFICATO se c'è evidenza), ciascuna con la sua lacuna |
 | `lacune`, `documentazione_da_raccogliere`, `fonti_da_consultare` | Elenchi |
@@ -26,6 +26,27 @@ Campi: `id`, `etichetta`, `status`, `note`, `fonti` (vuoto salvo CONFLITTO_FONTI
 - `evidenze[]`: `id`, `descrizione` (del documento, non il contenuto), `fornito` (true/false), `copertura`, `status` (VERIFICATO, DICHIARATO, DA_CONFERMARE, NON_VERIFICABILE), `note`, `examined`, `source_ref`, `data_fonte`, `fonti`. Un documento non fornito (anche «allegato» ma non ricevuto) non è mai VERIFICATO: `fornito` false, DICHIARATO.
 - `copertura`: `integrale`, `estratto`, `solo_indice` o `null`. Obbligatoria (non null) quando `examined` è true; solo con `fornito` true; la chiave, se manca, vale null. `solo_indice` (intestazione, indice, sommario): stato massimo DA_CONFERMARE con nota, mai VERIFICATO. `estratto` VERIFICATO: nota (senza numeri di paragrafo o articolo) che dice che cosa copre l'estratto; vale solo per ciò che il testo incollato dice; il numero di paragrafo sta in `source_ref`.
 - `data_fonte`: data del documento (non del messaggio; in `source_ref` si può citare la data del documento, per esempio «versione 2 del…» o «del 05/10/2026», non quella del messaggio come data della fonte; una data GG/MM/AAAA non è letta come punteggio). VERIFICATO: data completa AAAA-MM-GG. Data parziale (AAAA o AAAA-MM): `examined` true ammesso, ma lo stato massimo è DA_CONFERMARE con nota.
+
+### Casi limite di registrazione
+
+| Caso | Area | Evidenze | Lacuna |
+| --- | --- | --- | --- |
+| due estratti esaminati in contrasto | CONFLITTO_FONTI, `fonti` con i due documenti | i due estratti VERIFICATO (`copertura` estratto), ammessi | DA_CONFERMARE con nota (contrasto da riconciliare): obbligatoria |
+| pratica dichiarata senza documento («formazione ogni anno») | DICHIARATO | una evidenza DICHIARATO, `fornito` false, `copertura` null, «pratica dichiarata, nessun documento» | MANCANTE «documento non fornito» |
+| dichiarazione trasversale («tutto è sotto controllo») | nessuno stato | nessuna | nessuna: si nomina solo nella risposta |
+| Stato membro NON_APPLICABILE | aree vuote | — | — (`ambito_scheda` DICHIARATO se indicato, altrimenti NON_APPLICABILE con nota, senza domanda) |
+
+Esempio di area in conflitto (valori inventati):
+
+```json
+{"id": "autenticazione", "etichetta": "Autenticazione", "status": "CONFLITTO_FONTI", "note": "due estratti esaminati in contrasto",
+ "fonti": [{"source_ref": "procedura accessi v1.4 del 2026-06-10, par. 5.2", "examined": true, "data_fonte": "2026-06-10", "riportato": "due fattori per tutti"},
+           {"source_ref": "verbale di audit del 2026-10-28, par. 3.1", "examined": true, "data_fonte": "2026-10-28", "riportato": "sola password per l'amministrazione"}],
+ "evidenze": [{"id": "ev-a1", "descrizione": "procedura di gestione degli accessi, estratto", "fornito": true, "copertura": "estratto", "status": "VERIFICATO",
+               "note": "la parte incollata sull'accesso remoto", "examined": true, "source_ref": "procedura accessi v1.4 del 2026-06-10, par. 5.2",
+               "data_fonte": "2026-06-10", "fonti": []}]}
+```
+con la lacuna `{"id": "l-aut", "area_id": "autenticazione", "descrizione": "contrasto fra i due estratti, da riconciliare", "status": "DA_CONFERMARE", "note": "l'utente indica quale documento descrive la pratica in uso"}`.
 
 ## `lacune[]`
 `id`, `area_id` (id di un'area), `descrizione` (evidenza non fornita o non esaminata, senza giudizi), `status` (MANCANTE o DA_CONFERMARE), `note` (obbligatoria con DA_CONFERMARE: perché è da confermare). Ogni area non VERIFICATO e non NON_APPLICABILE ha almeno una lacuna.
