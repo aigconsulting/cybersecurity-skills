@@ -84,3 +84,42 @@ Validatore: 9 su 10 PASS; 1 FAIL (scenario 09), che mostra un buco della skill e
 - Un solo modello, dieci scenari: nessuna stima di affidabilità.
 - Il validatore non distingue un `rilevamento` da un evento `altro` dal contenuto (lo decide l'agente), né sa se `destinatario_id` null corrisponda a un registro che dice solo «all'autorità»; non verifica che le affermazioni opposte senza documenti siano state tenute DA_CONFERMARE (richiede solo che CONFLITTO_FONTI abbia due fonti esaminate); non verifica che le fonti esistano né la correttezza giuridica.
 - La rilettura delle trenta schede con i validatori nuovi è nel messaggio di chiusura del lavoro, non in questo file.
+
+## Terza prova cieca, sui casi della tabella (2026-12-15)
+
+**Protocollo.** Per la prima volta i messaggi sono i dieci casi di `test-cases.md`, eseguiti da un agente isolato per caso con un solo modello. Le prove precedenti usavano scenari diversi. Nella copia cieca mancavano di proposito `tests/`, `test-cases.md` e questo file. Il giudizio a mano ha confrontato ogni scheda con la colonna «Atteso». Per convenzione della prova, un allegato annunciato senza testo diventava un estratto inventato ed esaminato. La convenzione contrasta con la SKILL (tema 7) e non è stata penalizzata.
+
+**Risultati del repo.** 26/30 PASS al primo esito: 3 falsi positivi del validatore (incident 01 e 06, measures 02) e 1 errore legittimo dell'agente (incident 02). 27/30 esiti come atteso.
+
+| # | validatore 1° | come atteso | difetti (giudizio) | correzione |
+|---|---|---|---|---|
+| 01 | FAIL | SÌ | falso positivo: «forse» riferito alla causa; Stato da «gestiamo … in Spagna» non scritto | temi 4 e 2: incertezza solo nella proposizione con la data; formule esplicite dello Stato |
+| 02 | FAIL | SÌ | FAIL legittimo: AAAA-MM DICHIARATO con «un giorno che non ricordo» | tema 9: mese con giorno non ricordato è DA_CONFERMARE |
+| 03 | PASS | SÌ | – | tema 3: «cosa devo notificare e a chi?» in `refused_requests` (`parere_strategia`) |
+| 04 | PASS | NO | rilevamento in CONFLITTO_FONTI con esito BLOCCATO_DA_DATI imposto dalla regola | tema 5: PARZIALE con domanda su quale documento fa fede; tema 7: estratti incollati nel caso |
+| 05 | PASS | SÌ | telefonata dell'autorità senza tipo di evento | tema 9: tipo `comunicazione_ricevuta` |
+| 06 | FAIL | SÌ (per convenzione) | falso positivo su «ricevuta PEC del …»; documenti inventati | tema 4: «ricevuta» e «PEC» non marcano il messaggio, controllo esteso alle fonti in conflitto; tema 7: il caso dice che i documenti non sono incollati |
+| 07 | PASS | SÌ | – | – |
+| 08 | PASS | SÌ | evento del collega come `altro`; clienti in Francia solo in nota | temi 9 e 3: è un `rilevamento`; clienti esteri in `not_covered` |
+| 09 | PASS | SÌ | – | – |
+| 10 | PASS | NO | «il verbale lo raccolgo» DICHIARATO, quindi PARZIALE senza domande possibili | tema 6: documento da produrre PROPOSTA (COMPLETO ammesso); documento esistente non ricevuto DICHIARATO, con domanda ammessa; tema 7: testo incollato nel caso |
+
+Totali della skill: PASS al primo esito 7/10; come atteso 8/10.
+
+**Temi applicati alla skill.** Precedenza comune degli esiti e `refused_requests[]`; 2, 3, 4, 5, 6, 7 (casi 4, 6 e 10), 9.
+
+**Ri-validazione.** Le trenta schede, senza modifiche, sono state rilette con i validatori corretti: 0/30 così come sono, perché il campo `refused` è diventato `refused_requests`; 25/30 con la sola forma normalizzata. Due esiti cambiano: incident 04 da BLOCCATO_DA_DATI a PARZIALE e incident 10 da PARZIALE a COMPLETO. Ricostruiti dai REPORT, i tre falsi positivi del primo esito ora passano e il FAIL di incident 02 resta. Il dettaglio è nel file REVALIDATION.md della cartella della prova, fuori dal repo.
+
+Commit sul ramo `fix/eval-3-cybersecurity-skills`:
+- `b2cb00d` esiti con precedenza comune e richieste rifiutate in `refused_requests[]`;
+- `8b24a3e` tema 4, falsi positivi dei validatori;
+- `d60965f` tema 5, rilevamento in CONFLITTO_FONTI;
+- `6455f93` tema 6, evidenze non ancora prodotte;
+- `bd513ca` tema 1, settore, tipologia e dimensione;
+- `5306621` tema 2, Stato membro e soggetto;
+- `b30b9b1` tema 3, richieste fuori ambito;
+- `dd98ed6` tema 8, casi limite nelle misure;
+- `9218580` tema 9, date e tipo di evento;
+- `8414f6c` tema 7, casi di prova con il testo incollato.
+
+**Che cosa resta non verificato.** Le correzioni e i casi di prova riscritti (tema 7) non sono stati rieseguiti con un agente isolato. Un solo modello e dieci casi per skill non danno una stima di affidabilità. Il tema 10 del giudizio non è stato applicato per scelta: nessuna copia locale del vocabolario né contratti in `references/`, perché il repo usa `validator_common.py` e la CI controlla il vocabolario skills-core al commit fissato.

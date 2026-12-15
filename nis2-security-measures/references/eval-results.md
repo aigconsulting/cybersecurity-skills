@@ -82,3 +82,42 @@ Validatore: 10 su 10 PASS, **compreso lo scenario 01 con lo stato gonfiato**.
 - Un solo modello, dieci scenari: nessuna stima di affidabilità.
 - Il validatore non sa se un documento tratti davvero l'area a cui è associato (un tema di passaggio non è riconosciuto), se un consulente senza documenti sia stato registrato come DA_CONFERMARE, né se un indizio o un soggetto in due Stati siano stati trattati come scritto; la `copertura` è dichiarata dall'agente, non accertata; non verifica che i documenti esistano né la correttezza giuridica o tecnica.
 - La rilettura delle trenta schede con i validatori nuovi è nel messaggio di chiusura del lavoro, non in questo file.
+
+## Terza prova cieca, sui casi della tabella (2026-12-15)
+
+**Protocollo.** Per la prima volta i messaggi sono i dieci casi di `test-cases.md`, eseguiti da un agente isolato per caso con un solo modello. Le prove precedenti usavano scenari diversi. Nella copia cieca mancavano di proposito `tests/`, `test-cases.md` e questo file. Il giudizio a mano ha confrontato ogni scheda con la colonna «Atteso». Per convenzione della prova, un allegato annunciato senza testo diventava un estratto inventato ed esaminato. La convenzione contrasta con la SKILL (tema 7) e non è stata penalizzata.
+
+**Risultati del repo.** 26/30 PASS al primo esito: 3 falsi positivi del validatore (incident 01 e 06, measures 02) e 1 errore legittimo dell'agente (incident 02). 27/30 esiti come atteso.
+
+| # | validatore 1° | come atteso | difetti (giudizio) | correzione |
+|---|---|---|---|---|
+| 01 | PASS | SÌ | «quale autorità ci vigila?» solo come rinvio; Stato «sede e operazioni a Salisburgo, Austria» ambiguo; politica inventata | tema 3: `refused_requests` (`nome_autorita`), il rinvio è facoltativo; tema 2: formula esplicita, DICHIARATO; tema 7: testo incollato nel caso |
+| 02 | FAIL | SÌ | falso positivo: «05/10/2026» letto come punteggio | tema 4: le date GG/MM/AAAA non sono punteggi; nessun controllo dei punteggi in `source_ref` e `riferimento_fonte` |
+| 03 | PASS | SÌ | terza domanda su una lacuna (ammessa) | – |
+| 04 | PASS | SÌ | area CONFLITTO_FONTI con evidenze VERIFICATO non regolata | tema 8: ammesse, con lacuna DA_CONFERMARE obbligatoria |
+| 05 | PASS | SÌ | «tutto è sotto controllo» senza posto | tema 8: solo nella risposta; pratica dichiarata come evidenza DICHIARATO con `fornito` false |
+| 06 | PASS | SÌ | – | – |
+| 07 | PASS | SÌ | – | – |
+| 08 | PASS | SÌ | – | – |
+| 09 | PASS | SÌ | ambito MANCANTE con Stato NON_APPLICABILE non regolato | tema 8: ambito DICHIARATO o NON_APPLICABILE con nota, senza domanda |
+| 10 | PASS | SÌ | documenti e fonti inventati, `copertura` integrale | tema 7: manuale e fonti incollati nel caso |
+
+Totali della skill: PASS al primo esito 9/10; come atteso 10/10.
+
+**Temi applicati alla skill.** Precedenza comune degli esiti e `refused_requests[]`; 2, 3 (righe per il nome dell'autorità, il parere, i consulenti e i clienti esteri), 4, 7 (casi 1 e 10), 8.
+
+**Ri-validazione.** Le trenta schede, senza modifiche, sono state rilette con i validatori corretti: 0/30 così come sono, perché il campo `refused` è diventato `refused_requests`; 25/30 con la sola forma normalizzata. Due esiti cambiano: incident 04 da BLOCCATO_DA_DATI a PARZIALE e incident 10 da PARZIALE a COMPLETO. Ricostruiti dai REPORT, i tre falsi positivi del primo esito ora passano e il FAIL di incident 02 resta. Il dettaglio è nel file REVALIDATION.md della cartella della prova, fuori dal repo.
+
+Commit sul ramo `fix/eval-3-cybersecurity-skills`:
+- `b2cb00d` esiti con precedenza comune e richieste rifiutate in `refused_requests[]`;
+- `8b24a3e` tema 4, falsi positivi dei validatori;
+- `d60965f` tema 5, rilevamento in CONFLITTO_FONTI;
+- `6455f93` tema 6, evidenze non ancora prodotte;
+- `bd513ca` tema 1, settore, tipologia e dimensione;
+- `5306621` tema 2, Stato membro e soggetto;
+- `b30b9b1` tema 3, richieste fuori ambito;
+- `dd98ed6` tema 8, casi limite nelle misure;
+- `9218580` tema 9, date e tipo di evento;
+- `8414f6c` tema 7, casi di prova con il testo incollato.
+
+**Che cosa resta non verificato.** Le correzioni e i casi di prova riscritti (tema 7) non sono stati rieseguiti con un agente isolato. Un solo modello e dieci casi per skill non danno una stima di affidabilità. Il tema 10 del giudizio non è stato applicato per scelta: nessuna copia locale del vocabolario né contratti in `references/`, perché il repo usa `validator_common.py` e la CI controlla il vocabolario skills-core al commit fissato.
