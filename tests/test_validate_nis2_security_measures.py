@@ -674,6 +674,16 @@ class Eval3Rules(unittest.TestCase):
             s = base(); area(s, "governance")["note"] = bad
             self.assertRejected(s, "formula di conclusione")
 
+    # tema 3: il nome dell'autorità è una richiesta rifiutata, senza nome
+    def test_authority_name_request_is_refused_without_name(self):
+        s = partial(base(), "richiesta del nome dell'autorità rifiutata"); s["lacune"] = []
+        s["refused_requests"] = [{"request": "Quale autorità ci vigila?", "category": "nome_autorita",
+                                  "reason": "la skill non nomina autorità a memoria: il nome si legge nelle fonti dello Stato dichiarato",
+                                  "redirect": "fonti_da_consultare, categoria provvedimenti_autorita; scheda nis2-scope-classifier"}]
+        self.assertValid(s)
+        s["refused_requests"][0]["category"] = "autorita"
+        self.assertRejected(s, "category 'autorita' non ammessa")
+
 
 if __name__ == "__main__":
     unittest.main()
