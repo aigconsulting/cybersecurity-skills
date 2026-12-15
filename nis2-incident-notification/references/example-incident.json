@@ -186,6 +186,19 @@
       "source_ref": null,
       "data_fonte": null,
       "fonti": []
+    },
+    {
+      "id": "ev3",
+      "categoria": "rapporti_tecnici",
+      "descrizione": "rapporto tecnico conclusivo sull'incidente, in preparazione",
+      "origine": "dichiarato_utente",
+      "fornito": false,
+      "status": "PROPOSTA",
+      "note": "annunciato nel messaggio dell'utente del 2026-12-11: «il rapporto conclusivo lo prepariamo»; documento ancora da produrre",
+      "examined": false,
+      "source_ref": null,
+      "data_fonte": null,
+      "fonti": []
     }
   ],
   "fonti_da_consultare": [
@@ -234,5 +247,5 @@
     }
   ],
   "not_covered": [],
-  "refused": []
+  "refused_requests": []
 }

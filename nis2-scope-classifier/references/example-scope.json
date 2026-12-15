@@ -15,7 +15,7 @@
   },
   "tipologia_soggetto": {
     "value": "fornitore di servizi cloud", "status": "DICHIARATO",
-    "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+    "note": "dichiarato nel messaggio dell'utente del 2026-12-11 con le sue parole («fornitori di servizi cloud»); la skill non le traduce in un settore degli elenchi normativi",
     "examined": false, "source_ref": null, "data_fonte": null, "fonti": []
   },
   "dimensione": {
@@ -55,7 +55,7 @@
     {
       "id": "f4", "categoria": "elenchi_ufficiali",
       "descrizione": "elenchi ufficiali dei soggetti, se pubblicati dall'autorità",
-      "status": "NON_APPLICABILE", "note": "l'utente dichiara nel messaggio del 2026-12-11 che non risulta alcun elenco consultabile",
+      "status": "NON_APPLICABILE", "note": "l'utente dichiara nel messaggio del 2026-12-11 che gli elenchi ufficiali dei soggetti non sono pubblicati: categoria non applicabile finché non lo sono",
       "examined": false, "source_ref": null, "data_fonte": null, "riferimento_fonte": null, "fonti": []
     }
   ],
@@ -64,5 +64,5 @@
     {"skill": "nis2-security-measures", "motivo": "le misure di gestione del rischio si trattano nella scheda dedicata"}
   ],
   "not_covered": [],
-  "refused": []
+  "refused_requests": []
 }

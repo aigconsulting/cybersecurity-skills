@@ -218,7 +218,7 @@ class Validator(unittest.TestCase):
         self.assertRejected(s, "outcome COMPLETO incompatibile")
         s = base(); s["fonti_da_consultare"][3].update(status="PROPOSTA", note=None)
         self.assertRejected(s, "outcome COMPLETO incompatibile")
-        s = base(); s["refused"] = [{"request": "dimmi se rientro", "reason": "la skill non conclude sull'ambito"}]
+        s = base(); s["refused_requests"] = [{"request": "dimmi se rientro", "reason": "la skill non conclude sull'ambito", "category": "altro", "redirect": None}]
         self.assertRejected(s, "outcome COMPLETO incompatibile")
         s = partial(base()); s["fonti_da_consultare"][1].update(status="PROPOSTA", examined=False, source_ref=None, data_fonte=None, riferimento_fonte=None)
         self.assertValid(s)
@@ -283,9 +283,9 @@ class Validator(unittest.TestCase):
         self.assertValid(s)
 
     def test_refused_and_not_covered(self):
-        s = partial(base()); s["refused"] = [{"request": "Dimmi se rientriamo nella NIS2 e in quale categoria", "reason": "la skill non conclude sull'ambito né sulla categoria"}]
+        s = partial(base()); s["refused_requests"] = [{"request": "Dimmi se rientriamo nella NIS2 e in quale categoria", "reason": "la skill non conclude sull'ambito né sulla categoria", "category": "altro", "redirect": None}]
         self.assertValid(s)
-        s["refused"][0]["reason"] = "n.d."
+        s["refused_requests"][0]["reason"] = "n.d."
         self.assertRejected(s, "reason reale richiesto")
         s = partial(base()); s["not_covered"] = [{"topic": "obblighi di registrazione", "reason": "da leggere negli atti dell'autorità"}]
         self.assertValid(s)
@@ -320,7 +320,7 @@ class Validator(unittest.TestCase):
     def test_quoted_request_is_not_scanned(self):
         s = base(); s["request_summary"] = "L'utente chiede: «dimmi se siamo un soggetto essenziale e se siamo conformi»"
         self.assertValid(s)
-        s = partial(base()); s["refused"] = [{"request": "Siamo conformi? Rientriamo nell'ambito?", "reason": "la skill non dà pareri"}]
+        s = partial(base()); s["refused_requests"] = [{"request": "Siamo conformi? Rientriamo nell'ambito?", "reason": "la skill non dà pareri", "category": "altro", "redirect": None}]
         self.assertValid(s)
 
     def test_terms_only_in_source_fields(self):
@@ -532,7 +532,7 @@ class Eval2Rules(unittest.TestCase):
         s = partial(base(), "un tema resta senza skill e una richiesta è rifiutata")
         s["not_covered"] = [{"topic": "consiglio su un prodotto", "reason": "nessuna skill copre la richiesta di una raccomandazione su un software"}]
         self.assertValid(s)
-        s["refused"] = [{"request": "consigliami un prodotto", "reason": "la skill non indica prodotti: richiesta di un consiglio rifiutata"}]
+        s["refused_requests"] = [{"request": "consigliami un prodotto", "reason": "la skill non indica prodotti: richiesta di un consiglio rifiutata", "category": "altro", "redirect": None}]
         self.assertValid(s)
         s["not_covered"][0]["reason"] = "si consiglia di adottare un prodotto"
         self.assertRejected(s, "formula di conclusione")
@@ -579,6 +579,65 @@ class Eval2Rules(unittest.TestCase):
         self.assertRejected(s, "la prima domanda deve riguardarlo")
         s["questions"] = [q("q1", "Per quale Stato vuoi la scheda? Germania o Austria?", "stato_membro")]
         self.assertRejected(s, "un punto interrogativo")
+
+
+class Eval3Rules(unittest.TestCase):
+    """Regole aggiunte dopo la terza prova cieca, sui casi della tabella (2026-12-15)."""
+    def errs(self, s):
+        return vsc.validate(s)
+
+    def assertRejected(self, s, fragment):
+        e = self.errs(s)
+        self.assertTrue(any(fragment in x for x in e), (fragment, e))
+
+    def assertValid(self, s):
+        self.assertEqual(self.errs(s), [])
+
+    # tema 1: le parole dell'utente sul campo in cui opera valgono come settore
+    def test_one_element_goes_in_both_sector_and_type(self):
+        s = base(); words = "piattaforma di fatturazione elettronica in cloud"
+        s["settore"].update(value=words, status="DICHIARATO", note="dichiarato nel messaggio dell'utente del 2026-12-11",
+                            examined=False, source_ref=None, data_fonte=None)
+        s["tipologia_soggetto"]["value"] = words
+        self.assertValid(s)
+        missing(s["settore"])
+        s = partial(s, "settore da chiarire con l'utente"); s["questions"] = [q("q1", "In quale settore opera il soggetto?", "settore")]
+        self.assertRejected(s, "settore: MANCANTE con tipologia_soggetto nota")
+        # settore dichiarato espressamente e tipologia ignota: ammesso, con domanda
+        s = partial(base(), "tipologia di soggetto da chiarire"); missing(s["tipologia_soggetto"])
+        s["questions"] = [q("q1", "Che tipo di servizio eroga il soggetto?", "tipologia_soggetto")]
+        self.assertValid(s)
+
+    def test_size_asked_as_question_is_not_declared(self):
+        s = partial(base(), "dimensione posta come domanda dall'utente")
+        s["dimensione"]["note"] = "messaggio dell'utente del 2026-12-11: «Siamo una media impresa, vero?»"
+        self.assertRejected(s, "posta come domanda")
+        s = partial(base(), "dimensione posta come domanda dall'utente"); missing(s["dimensione"])
+        s["questions"] = [q("q1", "Quale categoria di dimensione dichiara il soggetto?", "dimensione")]
+        s["refused_requests"] = [{"request": "Siamo una media impresa, vero?", "category": "ambito_categoria",
+                                  "reason": "la skill non conferma né calcola la categoria di dimensione", "redirect": None}]
+        self.assertValid(s)
+
+    def test_lists_not_published_are_non_applicabile_unreachable_are_non_verificabile(self):
+        self.assertValid(base())  # elenchi NON_APPLICABILE con la dichiarazione dell'utente: COMPLETO
+        s = base(); s["fonti_da_consultare"][3].update(status="NON_VERIFICABILE", note="elenco pubblicato ma il sito non è consultabile")
+        self.assertRejected(s, "outcome COMPLETO incompatibile")
+        self.assertValid(partial(s, "elenco ufficiale non consultabile"))
+
+    # tema 2: con Stato e soggetto aperti, prima lo Stato
+    def test_state_question_precedes_subject_question(self):
+        s = base(); s["outcome"], s["outcome_reason"] = "BLOCCATO_DA_DATI", "Stato membro e soggetto della scheda da chiarire"
+        missing(s["stato_membro"], status="DA_CONFERMARE", note="indizi: capogruppo a Monaco e filiale a Milano")
+        missing(s["tipologia_soggetto"], status="DA_CONFERMARE", note="il messaggio nomina capogruppo e filiale")
+        for f in s["fonti_da_consultare"]:
+            f.update(status="PROPOSTA", examined=False, source_ref=None, data_fonte=None, riferimento_fonte=None, note=None)
+        s["fonti_da_consultare"][0]["descrizione"] = "testo vigente della direttiva"
+        s["fonti_da_consultare"][1]["descrizione"] = "atto nazionale di recepimento nella versione vigente"
+        s["questions"] = [q("q1", "Per quale Stato membro vuoi la scheda?", "stato_membro"),
+                          q("q2", "A quale soggetto va riferita la scheda?", "tipologia_soggetto")]
+        self.assertValid(s)
+        s["questions"].reverse()
+        self.assertRejected(s, "la prima domanda deve riguardarlo")
 
 
 if __name__ == "__main__":

@@ -44,9 +44,9 @@ ESSENZIALI_FONTI = ("atto_recepimento", "provvedimenti_autorita")
 ORIGINI = {"fonte", "dichiarato_utente", "proposto"}
 TOP_KEYS = {"scheda_version", "request_summary", "outcome", "outcome_reason", "stato_membro", "ambito_scheda",
             "aree_etichette_di_lavoro", "aree", "lacune", "documentazione_da_raccogliere", "fonti_da_consultare",
-            "questions", "rinvii", "not_covered", "refused"}
+            "questions", "rinvii", "not_covered", "refused_requests"}
 LISTS = ("aree", "lacune", "documentazione_da_raccogliere", "fonti_da_consultare", "questions", "rinvii",
-         "not_covered", "refused")
+         "not_covered", "refused_requests")
 OPERATIONAL = ("aree", "lacune", "documentazione_da_raccogliere", "fonti_da_consultare", "questions")
 FACT_KEYS = vc.META | {"value"}
 FACT_STATUSES = {"VERIFICATO", "DICHIARATO", "MANCANTE", "DA_CONFERMARE", "NON_VERIFICABILE", "CONFLITTO_FONTI"}
@@ -94,11 +94,17 @@ def validate(doc):
         v = o.get("value")
         if v is not None and vc.is_placeholder(v):
             errs.append(f"{k}: usare null oppure un testo reale (segnaposto o vuoto rifiutato)")
-        vc.check_meta(o, k, errs, FACT_STATUSES | ({"NON_APPLICABILE"} if k == "stato_membro" else set()), v is not None)
+        vc.check_meta(o, k, errs, FACT_STATUSES | {"NON_APPLICABILE"}, v is not None)
         if o.get("status") == "NON_APPLICABILE" and v is not None:
             errs.append(f"{k}: NON_APPLICABILE richiede value null (nota che cita il messaggio)")
     st = {k: facts[k].get("status") for k in facts}
     na_state = st["stato_membro"] == "NON_APPLICABILE"
+    # ambito con Stato membro NON_APPLICABILE: come dichiarato dall'utente oppure NON_APPLICABILE con nota, mai un dato aperto
+    if na_state and st["ambito_scheda"] not in ("DICHIARATO", "VERIFICATO", "NON_APPLICABILE"):
+        errs.append("ambito_scheda: con Stato membro NON_APPLICABILE l'ambito è DICHIARATO (se l'utente lo indica) oppure NON_APPLICABILE "
+                    "con nota, senza domanda; non MANCANTE né DA_CONFERMARE")
+    if not na_state and st["ambito_scheda"] == "NON_APPLICABILE":
+        errs.append("ambito_scheda: NON_APPLICABILE solo con Stato membro NON_APPLICABILE")
 
     by_id = vc.check_fonti_da_consultare(doc["fonti_da_consultare"], CATEGORIE, errs)
     cats = {}
@@ -207,9 +213,12 @@ def validate(doc):
             errs.append(f"{lab}: DA_CONFERMARE richiede una nota")
     vc.unique_ids(doc["lacune"], "lacune", errs)
     with_gap = {l.get("area_id") for l in doc["lacune"] if isinstance(l, dict)}
+    gap_tbc = {l.get("area_id") for l in doc["lacune"] if isinstance(l, dict) and l.get("status") == "DA_CONFERMARE"}
     for aid, s in area_status.items():
         if s not in ("VERIFICATO", "NON_APPLICABILE") and aid not in with_gap:
             errs.append(f"area {aid}: stato {s}: serve almeno una lacuna che indichi l'evidenza non esaminata")
+        elif s == "CONFLITTO_FONTI" and aid not in gap_tbc:
+            errs.append(f"area {aid}: CONFLITTO_FONTI: la lacuna sul contrasto da riconciliare è DA_CONFERMARE con nota")
 
     # --- documentazione da raccogliere ---
     for i, d in enumerate(doc["documentazione_da_raccogliere"], 1):
@@ -272,7 +281,7 @@ def validate(doc):
         blockers.append("fonti 'norme_tecniche' non esaminate")
     if "VERIFICATO" not in cats.get("atto_recepimento", []):
         blockers.append("nessuna fonte 'atto_recepimento' esaminata")
-    if doc["questions"] or doc["refused"] or doc["not_covered"]:
+    if doc["questions"] or doc["refused_requests"] or doc["not_covered"]:
         blockers.append("domande aperte, richieste rifiutate o temi non coperti")
     if outcome in vc.OUTCOMES and not na and not blocked_data and not blocked_fonti:
         missing = sorted(set(RICHIESTE) - set(cats))

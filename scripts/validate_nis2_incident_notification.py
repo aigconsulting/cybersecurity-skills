@@ -26,15 +26,16 @@ GDPR_BREACH = "GDPR-skills/gdpr-breach"
 RINVII = {GDPR_BREACH, "nis2-scope-classifier", "nis2-security-measures"}
 CATEGORIE = {"testo_direttiva", "atto_recepimento", "istruzioni_autorita"}
 ESSENZIALI_FONTI = ("atto_recepimento", "istruzioni_autorita")
-EVENTI = {"rilevamento", "valutazione", "comunicazione", "contenimento", "ripristino", "altro"}
+# comunicazione: inviata dal soggetto (destinatario_id); comunicazione_ricevuta: in entrata, dall'autorità o da terzi (senza destinatario_id)
+EVENTI = {"rilevamento", "valutazione", "comunicazione", "comunicazione_ricevuta", "contenimento", "ripristino", "altro"}
 DEST_CATEGORIE = {"autorita_competente", "csirt", "altri_soggetti"}
 EVID_CATEGORIE = {"registro_eventi", "comunicazioni", "valutazioni", "decisioni", "rapporti_tecnici", "altro"}
 ORIGINI = {"fonte", "dichiarato_utente", "proposto"}
 TOP_KEYS = {"scheda_version", "request_summary", "outcome", "outcome_reason", "stato_membro",
             "significativita_dichiarata", "dati_personali_coinvolti", "cronologia", "destinatari", "fasi",
-            "termini", "evidenze", "fonti_da_consultare", "questions", "rinvii", "not_covered", "refused"}
+            "termini", "evidenze", "fonti_da_consultare", "questions", "rinvii", "not_covered", "refused_requests"}
 LISTS = ("cronologia", "destinatari", "fasi", "termini", "evidenze", "fonti_da_consultare", "questions",
-         "rinvii", "not_covered", "refused")
+         "rinvii", "not_covered", "refused_requests")
 OPERATIONAL = ("cronologia", "destinatari", "fasi", "termini", "evidenze", "fonti_da_consultare", "questions")
 FACT_KEYS = vc.META | {"value"}
 FACT_STATUSES = {"VERIFICATO", "DICHIARATO", "MANCANTE", "DA_CONFERMARE", "NON_VERIFICABILE", "CONFLITTO_FONTI"}
@@ -58,12 +59,28 @@ READ_VERB_RE = re.compile(r"\b(letto|letta|letti|lette|riportat\w+|scritt\w+|ind
 DOC_NOUN_RE = re.compile(r"\b(documento|pec|e-?mail|istruzion\w+|circolare|comunicazione|provvediment\w+|lettera|modulo|verbale|portale|atto)\b", re.I)
 MEMORY_RE = re.compile(r"\b(a memoria|mi pare|mi sembra|se ricordo|ricordo|ricordat\w+|credo|forse|probabilmente|dovrebbe|pare che|"
                        r"non ricordo|per telefono|al telefono|a voce|sentito dire)\b", re.I)
-UNCERTAIN_RE = re.compile(r"\b(probabilmente|forse|mi pare|mi sembra|credo|non so con certezza|non ricordo)\b", re.I)
+UNCERTAIN_RE = re.compile(r"\b(probabilmente|forse|mi pare|mi sembra|credo|non so con certezza|non so|non ricordo|non lo ricordo|non ricordat\w*|"
+                          r"non (?:è|e'|sono) ricordat\w*|non (?:è|e'|sono) not[oaie]|incert\w*)\b", re.I)
 WEEKDAY = r"(?:luned[iì]|marted[iì]|mercoled[iì]|gioved[iì]|venerd[iì]|sabato|domenica)"
 RELATIVE_RE = re.compile(rf"\b(?:{WEEKDAY}(?!\s+\d)|scors[oa]|prossim[oa]|ieri|l'altro ieri|domani|stamattin\w+|stanotte|stasera)\b", re.I)
 EXPLICIT_DATE_RE = re.compile(r"\b\d{1,2}\s+(?:gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\b"
                               r"|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}/\d{1,2}(?:/\d{2,4})?\b", re.I)
 CITATION_DATE_RE = re.compile(r"\bdel\s+\d{4}-\d{2}-\d{2}\b")
+# Espressioni di data o ora: l'incertezza («forse», «probabilmente») conta solo nella proposizione che ne contiene una.
+MONTHS = r"(?:gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)"
+DATE_HINT_RE = re.compile(rf"\b\d{{1,2}}[:.]\d{{2}}\b|\balle\s+\d|\b{MONTHS}\b|\b{WEEKDAY}\b|\b\d{{4}}(?:-\d{{2}})?\b|\b\d{{1,2}}/\d{{1,2}}\b"
+                          r"|\b(?:giorno|giorni|data|ora|orario|orari|notte|mattin\w*|pomeriggio|sera|ieri|oggi|stanotte|stamattin\w*|stasera)\b", re.I)
+CLAUSE_SPLIT_RE = re.compile(r"[;,]|\.(?!\d)|\s(?:ma|però|mentre)\s", re.I)
+
+
+def uncertain_date(text):
+    """True se una proposizione contiene insieme un'espressione di data o ora e una parola di incertezza:
+    «rilevato forse sabato» sì, «il 7 dicembre alle 10; causa forse un attacco» no (l'incertezza riguarda la causa)."""
+    return any(UNCERTAIN_RE.search(c) and DATE_HINT_RE.search(c) for c in CLAUSE_SPLIT_RE.split(text))
+# Documento ancora da produrre o in raccolta: PROPOSTA, non DICHIARATO (che è il documento esistente non ricevuto).
+TO_PRODUCE_RE = re.compile(r"\b(?:lo|la|li|le|l')\s*(?:raccolgo|raccogliamo|preparo|prepariamo|redigo|redigiamo|scrivo|scriviamo|produco|produciamo|faccio|facciamo)\b"
+                           r"|\bin\s+(?:raccolta|preparazione|redazione|corso\s+di\s+redazione)\b|\bda\s+(?:produrre|redigere|preparare|raccogliere)\b"
+                           r"|\bnon\s+ancora\s+(?:redatt\w+|prodott\w+|pronto|pronta|esistent\w+)", re.I)
 BUDGET_RE = re.compile(r"\b(budget|bilancio|approvazion\w+|finanziament\w+|cda|consiglio di amministrazione)\b", re.I)
 
 # Qualificazione dell'incidente, obblighi e tempestività: mai prodotte dalla skill.
@@ -158,7 +175,7 @@ def validate(doc):
                                 "dell'utente, senza giorno né ora; data_ora resta null)")
         if c.get("status") in ("VERIFICATO", "DICHIARATO"):
             txt = CITATION_DATE_RE.sub("", f"{c.get('descrizione') or ''} {c.get('note') or ''}")
-            if UNCERTAIN_RE.search(txt):
+            if uncertain_date(txt):
                 errs.append(f"{lab}: giorno o ora incerti («probabilmente», «forse», «non so con certezza»): DA_CONFERMARE con data_ora null, non una data")
             elif RELATIVE_RE.search(txt) and not EXPLICIT_DATE_RE.search(txt):
                 errs.append(f"{lab}: giorno relativo («lunedì scorso», «ieri», «sabato») senza data esplicita nel messaggio: non si converte in data, DA_CONFERMARE con data_ora null")
@@ -250,8 +267,11 @@ def validate(doc):
         vc.check_meta(e, lab, errs, EVID_STATUSES, True, value_needs_value=False)
         if og == "proposto" and st not in ("PROPOSTA", "NON_APPLICABILE"):
             errs.append(f"{lab}: un'evidenza 'proposto' è solo PROPOSTA (da riscontrare con l'utente e con la fonte)")
-        if st == "PROPOSTA" and og != "proposto":
-            errs.append(f"{lab}: PROPOSTA richiede origine 'proposto'")
+        if st == "PROPOSTA" and og == "dichiarato_utente" and e.get("note") is None:
+            errs.append(f"{lab}: PROPOSTA annunciata dall'utente (documento ancora da produrre) richiede una nota che citi il messaggio")
+        if st == "DICHIARATO" and e.get("fornito") is False and TO_PRODUCE_RE.search(f"{e.get('descrizione') or ''} {e.get('note') or ''}"):
+            errs.append(f"{lab}: documento ancora da produrre o in raccolta («lo raccolgo», «lo preparo»): è PROPOSTA "
+                        "(DICHIARATO con fornito false è il documento esistente annunciato e non ricevuto)")
         if e.get("fornito") is True and st in ("DICHIARATO", "MANCANTE", "PROPOSTA"):
             errs.append(f"{lab}: fornito true ma stato {st}: un documento fornito si esamina (VERIFICATO, DA_CONFERMARE o NON_VERIFICABILE)")
         if e.get("fornito") is False and (st == "VERIFICATO" or e.get("examined") is True):
@@ -261,14 +281,21 @@ def validate(doc):
     # --- domande, rinvii ---
     cr = [c for c in doc["cronologia"] if isinstance(c, dict)]
     cron_known = any(c.get("evento") == "rilevamento" and c.get("status") in vc.KNOWN for c in cr)
+    # Un rilevamento in CONFLITTO_FONTI fra due documenti esaminati rende noto il perimetro: esito PARZIALE,
+    # con domanda su quale documento fa fede (la cronologia resta un dato essenziale aperto).
+    cron_conflict = any(c.get("evento") == "rilevamento" and c.get("status") == "CONFLITTO_FONTI" for c in cr)
     targets = {"stato_membro": facts["stato_membro"].get("status"),
                "significativita_dichiarata": facts["significativita_dichiarata"].get("status"),
                "dati_personali_coinvolti": facts["dati_personali_coinvolti"].get("status"),
-               "cronologia": "DICHIARATO" if cron_known else "MANCANTE"}
+               "cronologia": "DICHIARATO" if cron_known else ("CONFLITTO_FONTI" if cron_conflict else "MANCANTE")}
     for coll in ("cronologia", "destinatari", "fasi", "termini", "evidenze", "fonti_da_consultare"):
         for it in doc[coll]:
             if isinstance(it, dict) and isinstance(it.get("id"), str):
-                targets.setdefault(it["id"], it.get("status"))
+                st_it = it.get("status")
+                # documento esistente annunciato e non ricevuto: il suo testo manca, si può chiedere di incollarlo
+                if coll == "evidenze" and st_it == "DICHIARATO" and it.get("fornito") is False:
+                    st_it = "MANCANTE"
+                targets.setdefault(it["id"], st_it)
     st = {k: facts[k].get("status") for k in facts}
     na_state = st["stato_membro"] == "NON_APPLICABILE"
     aliases = {c["id"]: "cronologia" for c in cr if c.get("evento") == "rilevamento" and isinstance(c.get("id"), str)}
@@ -289,8 +316,9 @@ def validate(doc):
     blocked_data = None
     if st["stato_membro"] in unknown:
         blocked_data = "Stato membro non noto: non si sa quale atto di recepimento e quale autorità consultare"
-    elif not cron_known:
-        blocked_data = "nessun fatto sull'incidente (rilevamento) dichiarato o verificato: soggetto dell'incidente ignoto"
+    elif not cron_known and not cron_conflict:
+        blocked_data = ("nessun fatto sull'incidente (rilevamento) dichiarato, verificato o in conflitto fra due documenti esaminati: "
+                        "soggetto dell'incidente ignoto")
     stuck_what = ([k for k in ("stato_membro",) if st[k] in stuck] +
                   [c for c in ESSENZIALI_FONTI if any(s in stuck for s in cats.get(c, []))])
     blocked_fonti = ("dato o fonte essenziale in CONFLITTO_FONTI o NON_VERIFICABILE (" + ", ".join(stuck_what) + ")") if stuck_what else None
@@ -320,14 +348,14 @@ def validate(doc):
     if any(t.get("status") in ("MANCANTE", "DA_CONFERMARE", "NON_VERIFICABILE") for t in ts):
         blockers.append("termini ancora aperti")
     if not any(e.get("status") == "VERIFICATO" for e in ev) or any(e.get("status") not in ("VERIFICATO", "PROPOSTA", "NON_APPLICABILE") for e in ev):
-        blockers.append("evidenze assenti, non fornite o mancanti")
+        blockers.append("evidenze assenti, non fornite (DICHIARATO con fornito false) o mancanti")
     for c in sorted(CATEGORIE):
         if not cats.get(c) or any(s not in ("VERIFICATO", "NON_APPLICABILE") for s in cats[c]):
             blockers.append(f"fonti '{c}' non esaminate")
             break
     if "VERIFICATO" not in cats.get("atto_recepimento", []):
         blockers.append("nessuna fonte 'atto_recepimento' esaminata")
-    if doc["questions"] or doc["refused"] or doc["not_covered"]:
+    if doc["questions"] or doc["refused_requests"] or doc["not_covered"]:
         blockers.append("domande aperte, richieste rifiutate o temi non coperti")
     if outcome in vc.OUTCOMES and not na and not blocked_data and not blocked_fonti:
         missing = sorted(CATEGORIE - set(cats))

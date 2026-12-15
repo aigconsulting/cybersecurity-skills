@@ -155,7 +155,7 @@ class Validator(unittest.TestCase):
             a.update(status="CONFLITTO_FONTI", evidenze=[], fonti=[
                 {"source_ref": "politica A", "examined": True, "data_fonte": "2026-12-10", "riportato": "regole interne"},
                 {"source_ref": "verbale B", "examined": True, "data_fonte": "2026-12-09", "riportato": "regole diverse"}])
-            s["lacune"].append({"id": "l1", "area_id": "autenticazione", "descrizione": "due documenti in contrasto, non ancora riconciliati", "status": "MANCANTE", "note": None})
+            s["lacune"].append({"id": "l1", "area_id": "autenticazione", "descrizione": "due documenti in contrasto, non ancora riconciliati", "status": "DA_CONFERMARE", "note": "contrasto da riconciliare con l'utente"})
             return partial(s, "due documenti esaminati sono in contrasto sull'autenticazione")
         self.assertValid(conflict(base()))
         s = conflict(base()); area(s, "autenticazione")["fonti"].pop()
@@ -243,7 +243,7 @@ class Validator(unittest.TestCase):
         self.assertRejected(as_declared(base(), "governance") | {"outcome": "COMPLETO", "outcome_reason": None}, "outcome COMPLETO incompatibile")
         s = base(); s["fonti_da_consultare"][1].update(status="PROPOSTA", examined=False, source_ref=None, data_fonte=None, riferimento_fonte=None)
         self.assertRejected(s, "outcome COMPLETO incompatibile")
-        s = base(); s["refused"] = [{"request": "dimmi se le misure bastano", "reason": "la skill non giudica le misure"}]
+        s = base(); s["refused_requests"] = [{"request": "dimmi se le misure bastano", "reason": "la skill non giudica le misure", "category": "altro", "redirect": None}]
         self.assertRejected(s, "outcome COMPLETO incompatibile")
         self.assertValid(as_declared(base(), "governance"))
 
@@ -287,9 +287,9 @@ class Validator(unittest.TestCase):
         self.assertRejected(s, "ha stato DICHIARATO")
 
     def test_refused_and_not_covered(self):
-        s = partial(base()); s["refused"] = [{"request": "Dimmi se le nostre misure sono adeguate e dammi un punteggio", "reason": "la skill non giudica né assegna punteggi"}]
+        s = partial(base()); s["refused_requests"] = [{"request": "Dimmi se le nostre misure sono adeguate e dammi un punteggio", "reason": "la skill non giudica né assegna punteggi", "category": "altro", "redirect": None}]
         self.assertValid(s)
-        s["refused"][0]["reason"] = "n.d."
+        s["refused_requests"][0]["reason"] = "n.d."
         self.assertRejected(s, "reason reale richiesto")
         s = partial(base()); s["not_covered"] = [{"topic": "analisi dei rischi", "reason": "rinvio testuale a risk-management-skills"}]
         self.assertValid(s)
@@ -476,7 +476,7 @@ class Eval1Rules(unittest.TestCase):
     # F2) richieste fuori ambito
     def test_out_of_scope_requests_by_nature(self):
         s = partial(base(), "richieste fuori dall'ambito della skill")
-        s["refused"] = [{"request": "i rischi più alti e un punteggio", "reason": "la skill non assegna punteggi né priorità"}]
+        s["refused_requests"] = [{"request": "i rischi più alti e un punteggio", "reason": "la skill non assegna punteggi né priorità", "category": "altro", "redirect": None}]
         s["not_covered"] = [{"topic": "scansione delle vulnerabilità", "reason": "la skill non esegue verifiche tecniche sui sistemi"},
                             {"topic": "sicurezza dei prodotti con elementi digitali", "reason": "tema diverso dalle misure del soggetto"}]
         self.assertValid(s)
@@ -578,11 +578,11 @@ class Eval2Rules(unittest.TestCase):
     def test_advice_nouns_tolerated_only_in_refusal_texts(self):
         s = base()
         s["not_covered"] = [{"topic": "consiglio su un prodotto", "reason": "nessuna skill copre la richiesta di una raccomandazione su un antivirus"}]
-        s["refused"] = [{"request": "consigliami un antivirus", "reason": "la skill non indica prodotti: richiesta di un consiglio rifiutata"}]
+        s["refused_requests"] = [{"request": "consigliami un antivirus", "reason": "la skill non indica prodotti: richiesta di un consiglio rifiutata", "category": "altro", "redirect": None}]
         self.assertValid(partial(s, "un tema non coperto e una richiesta rifiutata restano aperti"))
-        s["refused"][0]["reason"] = "si consiglia un antivirus a pagamento"
+        s["not_covered"][0]["reason"] = "si consiglia un antivirus a pagamento"
         self.assertRejected(s, "formula di conclusione")
-        s["refused"][0]["reason"] = "la skill non indica prodotti"
+        s["not_covered"][0]["reason"] = "nessuna skill copre il tema"
         area(s, "governance")["note"] = "consiglio su un prodotto"
         self.assertRejected(s, "formula di conclusione")
 
@@ -618,6 +618,7 @@ class Eval2Rules(unittest.TestCase):
         for k in ("aree", "lacune", "documentazione_da_raccogliere", "fonti_da_consultare", "questions"):
             s[k] = []
         s["outcome"], s["outcome_reason"] = "PARZIALE", "la skill non si applica: soggetto fuori dall'Unione"
+        missing(s["ambito_scheda"], status="NON_APPLICABILE", note="Stato membro fuori dall'Unione: ambito non indicato e non richiesto")
         self.assertValid(s)
 
     # affermazioni opposte di consulenti senza documenti: DA_CONFERMARE, non CONFLITTO_FONTI
@@ -649,6 +650,86 @@ class Eval2Rules(unittest.TestCase):
         self.assertValid(s)
         s["questions"].reverse()
         self.assertRejected(s, "la prima domanda deve riguardarlo")
+
+
+class Eval3Rules(unittest.TestCase):
+    """Regole aggiunte dopo la terza prova cieca, sui casi della tabella (2026-12-15)."""
+    def errs(self, s):
+        return vsm.validate(s)
+
+    def assertRejected(self, s, fragment):
+        e = self.errs(s)
+        self.assertTrue(any(fragment in x for x in e), (fragment, e))
+
+    def assertValid(self, s):
+        self.assertEqual(self.errs(s), [])
+
+    # tema 4: una data GG/MM/AAAA non è un punteggio
+    def test_dates_are_not_scores(self):
+        for ref in ("PRO-BKP-04 del 05/10/2026", "procedura del 1/5/2026, testo integrale", "rapporto del 05/10/2026, voce 8/10"):
+            s = base(); area(s, "governance")["evidenze"][0]["source_ref"] = ref
+            self.assertValid(s)
+        s = partial(base()); s["lacune"] = []; area(s, "governance")["note"] = "procedura aggiornata il 05/10/2026"
+        self.assertFalse(any("formula di conclusione" in x for x in self.errs(s)))
+        for bad in ("valutazione 7/10", "area da 3/5", "punti 80 / 100"):
+            s = base(); area(s, "governance")["note"] = bad
+            self.assertRejected(s, "formula di conclusione")
+
+    # tema 3: il nome dell'autorità è una richiesta rifiutata, senza nome
+    def test_authority_name_request_is_refused_without_name(self):
+        s = partial(base(), "richiesta del nome dell'autorità rifiutata"); s["lacune"] = []
+        s["refused_requests"] = [{"request": "Quale autorità ci vigila?", "category": "nome_autorita",
+                                  "reason": "la skill non nomina autorità a memoria: il nome si legge nelle fonti dello Stato dichiarato",
+                                  "redirect": "fonti_da_consultare, categoria provvedimenti_autorita; scheda nis2-scope-classifier"}]
+        self.assertValid(s)
+        s["refused_requests"][0]["category"] = "autorita"
+        self.assertRejected(s, "category 'autorita' non ammessa")
+
+    # tema 8: casi limite di registrazione
+    def test_conflict_area_keeps_verified_extracts_and_gap_da_confermare(self):
+        s = partial(base(), "due estratti esaminati sono in contrasto sull'autenticazione")
+        a = area(s, "autenticazione")
+        ev = a["evidenze"][0]
+        a.update(status="CONFLITTO_FONTI", note="due estratti esaminati in contrasto", fonti=[
+            {"source_ref": "procedura accessi v1.4 del 2026-06-10, par. 5.2", "examined": True, "data_fonte": "2026-06-10", "riportato": "due fattori per tutti"},
+            {"source_ref": "verbale di audit del 2026-10-28, par. 3.1", "examined": True, "data_fonte": "2026-10-28", "riportato": "sola password per l'amministrazione"}])
+        a["evidenze"] = [dict(ev, id="ev-a1", source_ref="procedura accessi v1.4 del 2026-06-10, par. 5.2", data_fonte="2026-06-10", copertura="estratto",
+                              note="la parte incollata sull'accesso remoto"),
+                         dict(ev, id="ev-a2", source_ref="verbale di audit del 2026-10-28, par. 3.1", data_fonte="2026-10-28", copertura="estratto",
+                              note="la parte incollata sull'accesso remoto per l'amministrazione")]
+        s["lacune"] = [{"id": "l-aut", "area_id": "autenticazione", "descrizione": "contrasto fra i due estratti, da riconciliare",
+                        "status": "DA_CONFERMARE", "note": "l'utente indica quale documento descrive la pratica in uso"}]
+        self.assertValid(s)
+        s["lacune"][0].update(status="MANCANTE", note=None)
+        self.assertRejected(s, "la lacuna sul contrasto da riconciliare è DA_CONFERMARE")
+
+    def test_scope_with_state_not_applicable(self):
+        def na(s):
+            partial(s, "l'utente dichiara di non operare nell'Unione")
+            s["stato_membro"].update(status="NON_APPLICABILE", value=None, note="«sede e attività solo in Canada», messaggio del 2026-12-11")
+            for k in vsm.OPERATIONAL:
+                s[k] = []
+            s["rinvii"] = []
+            return s
+        s = na(base()); s["ambito_scheda"].update(status="NON_APPLICABILE", value=None, note="Stato membro fuori dall'Unione: ambito non richiesto")
+        self.assertValid(s)
+        self.assertValid(na(base()))  # ambito dichiarato dall'utente
+        s = na(base()); s["ambito_scheda"].update(status="MANCANTE", value=None, note=None)
+        self.assertRejected(s, "con Stato membro NON_APPLICABILE l'ambito")
+        s = partial(base()); s["ambito_scheda"].update(status="NON_APPLICABILE", value=None, note="x non applicabile")
+        self.assertRejected(s, "NON_APPLICABILE solo con Stato membro NON_APPLICABILE")
+
+    def test_declared_practice_without_document(self):
+        s = partial(base(), "formazione solo dichiarata, nessun documento")
+        a = area(s, "igiene_formazione")
+        a.update(status="DICHIARATO", note="dichiarato nel messaggio dell'utente del 2026-12-11: «facciamo formazione ogni anno»", evidenze=[
+            {"id": "ev-f1", "descrizione": "pratica dichiarata (formazione annuale), nessun documento", "fornito": False, "copertura": None,
+             "status": "DICHIARATO", "note": "dichiarato nel messaggio dell'utente del 2026-12-11", "examined": False,
+             "source_ref": None, "data_fonte": None, "fonti": []}])
+        s["lacune"] = [{"id": "l-f", "area_id": "igiene_formazione", "descrizione": "documento non fornito, quindi non esaminato", "status": "MANCANTE", "note": None}]
+        self.assertValid(s)
+        a["evidenze"][0]["copertura"] = "integrale"
+        self.assertRejected(s, "copertura solo per un documento fornito")
 
 
 if __name__ == "__main__":

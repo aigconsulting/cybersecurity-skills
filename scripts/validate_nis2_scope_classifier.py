@@ -25,14 +25,15 @@ ESSENZIALI_FONTI = ("testo_direttiva", "atto_recepimento")
 FATTI = ("stato_membro", "settore", "tipologia_soggetto", "dimensione")
 TOP_KEYS = {"scheda_version", "request_summary", "outcome", "outcome_reason", "stato_membro", "settore",
             "tipologia_soggetto", "dimensione", "attivita", "fonti_da_consultare", "questions", "rinvii",
-            "not_covered", "refused"}
-LISTS = ("attivita", "fonti_da_consultare", "questions", "rinvii", "not_covered", "refused")
+            "not_covered", "refused_requests"}
+LISTS = ("attivita", "fonti_da_consultare", "questions", "rinvii", "not_covered", "refused_requests")
 FACT_KEYS = vc.META | {"value"}
 ATT_KEYS = {"id", "descrizione"} | vc.META
 FACT_STATUSES = {"VERIFICATO", "DICHIARATO", "MANCANTE", "DA_CONFERMARE", "NON_VERIFICABILE", "CONFLITTO_FONTI"}
 ATT_STATUSES = {"VERIFICATO", "DICHIARATO", "DA_CONFERMARE", "NON_VERIFICABILE"}
 
 # Conclusioni sull'ambito o sulla categoria del soggetto: mai prodotte dalla skill.
+QUESTION_TAG_RE = re.compile(r"\b(vero|giusto|corretto|esatto|no|confermi|confermate)\s*\?", re.I)
 EXTRA_KEY_PARTS = ("categoria_nis", "esito_ambito", "rientra", "essenzial", "important", "in_ambito", "fuori_ambito", "applicabil", "esclus")
 EXTRA_ASSERTIVE = [
     r"\b(è|siete|sei|sono|risulta|risulterebbe|sarebbe|rientr\w+|ricad\w+)\s+(un\s+|una\s+)?(soggett\w+|ent\w+)\s+(essenzial|important)\w*",
@@ -71,6 +72,18 @@ def validate(doc):
     if isinstance(dnote, str) and re.search(r"\d", re.sub(r"\b\d{4}-\d{2}-\d{2}\b", "", dnote)):
         errs.append("dimensione: note senza cifre (la scheda non contiene numeri di dipendenti, fatturato o bilancio: se l'utente dà cifre senza categoria, "
                     "la dimensione è MANCANTE e si chiede la categoria dichiarata)")
+
+    # settore e tipologia: le parole dell'utente sul campo in cui opera valgono come settore
+    if (facts["stato_membro"].get("status") != "NON_APPLICABILE" and facts["settore"].get("status") == "MANCANTE"
+            and facts["tipologia_soggetto"].get("status") in vc.KNOWN):
+        errs.append("settore: MANCANTE con tipologia_soggetto nota: le parole con cui l'utente descrive il campo in cui opera valgono come "
+                    "settore DICHIARATO (se descrive un solo elemento, lo stesso testo va in settore e in tipologia_soggetto)")
+    # dimensione posta come domanda («siamo medi, vero?»): non è dichiarata
+    if facts["dimensione"].get("status") in vc.KNOWN and (
+            (isinstance(dim, str) and "?" in dim)
+            or (isinstance(dnote, str) and QUESTION_TAG_RE.search(dnote))):
+        errs.append("dimensione: una categoria posta come domanda («siamo medi, vero?») non è dichiarata: MANCANTE, domanda sulla "
+                    "categoria e richiesta di conferma in refused_requests")
 
     # attività dichiarate
     for i, a in enumerate(doc["attivita"], 1):
@@ -133,7 +146,7 @@ def validate(doc):
         if "VERIFICATO" not in cats.get(c, []):
             blockers.append(f"nessuna fonte '{c}' esaminata")
             break
-    if doc["questions"] or doc["refused"] or doc["not_covered"]:
+    if doc["questions"] or doc["refused_requests"] or doc["not_covered"]:
         blockers.append("domande aperte, richieste rifiutate o temi non coperti")
     if outcome in vc.OUTCOMES and not na and not blocked_data and not blocked_fonti:
         missing = sorted(CATEGORIE - set(cats))

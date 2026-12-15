@@ -6,7 +6,8 @@ Non è un comando: è importato da validate_nis2_*.py. Raccoglie il vocabolario 
 stato ed evidenza (VERIFICATO solo con fonte esaminata e datata; DICHIARATO con riferimento;
 CONFLITTO_FONTI con almeno due fonti documentali distinte), il controllo dei riferimenti a
 `fonti_da_consultare`, le domande (da min(3, dati essenziali aperti) a 3, una per dato aperto, anche sull'id di una voce che compone un essenziale; `resolves`
-solo un dato aperto, mai una voce PROPOSTA), rinvii/non coperto/rifiuti e
+solo un dato aperto, mai una voce PROPOSTA; al massimo 3), rinvii, temi non coperti e richieste rifiutate
+(`refused_requests[]` {request, category, reason, redirect}, escluse dalla scansione dei divieti) e
 il rifiuto di campi e formule di conclusione, parere, punteggio, importo, soglia, norma o termine
 citati a memoria, il rifiuto di dati personali di persone fisiche (email, telefono, codice fiscale),
 la data della fonte (completa per VERIFICATO; parziale solo con DA_CONFERMARE), il rifiuto di VERIFICATO
@@ -51,14 +52,18 @@ ASSERTIVE = [
     r"\b(si consiglia|consigliamo|consiglio|raccomand\w+|suggeriamo|a mio avviso|a nostro avviso|ritengo|riteniamo)\b",
     r"\b(sanzion\w*|multa|ammenda)\s+(di|pari|fino|massima|minima)\b",
     r"\b(rischi|rischia|rischiate|rischiano)\w*\s+(di\s+)?(una\s+)?(sanzion|multa|ammenda)",
-    r"€|\b(euro|eur)\b(?!-)|\d\s*%|\b\d+\s*/\s*(5|10|100)\b",
+    r"€|\b(euro|eur)\b(?!-)|\d\s*%",
     r"\b\d[\d.,]*\s*(dipendenti|addetti|occupati|persone|lavoratori|collaboratori|milioni|miliardi|mln|mld|mila)\b",
     r"\bfatturato\s+(di\s+|pari\s+a\s+)?(circa\s+)?\d",
     r"\b(superior\w+|inferior\w+|oltre|sopra|sotto|almeno|più di|meno di|fino a)\s+(a\s+)?\d",
     r"\bsogli[ae]\b[^.]{0,40}\d",
     r"\bpunteggio\b|\blivello\s+(di\s+)?(maturit\w+|alto|medio|basso|elevato)\b|\bmaturit\w+\s+(alta|media|bassa)\b",
 ]
-# Nei motivi e nei temi di `refused`/`not_covered` i NOMI «consiglio», «consigli», «raccomandazione» sono ammessi
+# Punteggio «N/5», «N/10», «N/100»: non una data GG/MM/AAAA («05/10/2026») e mai nei campi di fonte (source_ref,
+# riferimento_fonte), dove una data o un riferimento del documento si citano come compaiono.
+SCORE_RE = re.compile(r"(?<![\d/])\b\d+\s*/\s*(5|10|100)\b(?!\s*/\s*\d)")
+SCORE_EXEMPT_KEYS = {"source_ref", "riferimento_fonte"}
+# Nei motivi e nei temi di `not_covered` i NOMI «consiglio», «consigli», «raccomandazione» sono ammessi
 # (servono a nominare la richiesta: «consiglio su un prodotto»); restano rifiutate le formule con cui la skill
 # stessa consiglia o raccomanda («si consiglia», «consigliamo», «ti consiglio», «raccomando»…).
 ADVICE_NOUN_RE = re.compile(r"\b(?:un|uno|una|il|lo|la|le|i|dei|delle|del|della|di|sul|sulla|su|per|alla|richiest[ae]|chiede)\s+"
@@ -92,7 +97,8 @@ WHEN_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:\d{2}
 MESI = ("gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre",
         "novembre", "dicembre")
 # Data citata in source_ref: del MESSAGGIO dell'utente (vietata come data_fonte) o del DOCUMENTO (ammessa).
-MESSAGE_MARK_RE = re.compile(r"\b(messagg\w+|chat|conversazion\w+|incollat\w+|inviat\w+|scritt\w+|ricevut\w+|e-?mail|pec)\b", re.I)
+# «ricevuta» e «PEC» non sono marche del messaggio: nominano documenti («ricevuta PEC del 2026-11-25»).
+MESSAGE_MARK_RE = re.compile(r"\b(messagg\w+|chat|conversazion\w+|incollat\w+|inviat\w+|scritt\w+|e-?mail)\b", re.I)
 DOC_MARK_RE = re.compile(r"\b(stampat\w+|aggiornat\w+|datat\w+|redatt\w+|approvat\w+|emess\w+|generat\w+|depositat\w+|firmat\w+|"
                          r"versione|revisione|rev\.|edizione|del documento|dell'estratto)\b", re.I)
 
@@ -192,12 +198,13 @@ def strings_path(node, path=""):
 
 
 def _is_quoted(path):
-    """Testi che CITANO la richiesta dell'utente: esclusi dal controllo sulle frasi."""
-    return path == "/request_summary" or re.fullmatch(r"/refused\[\d+\]/request", path) is not None
+    """Testi esclusi dalla scansione dei divieti: la richiesta citata (`request_summary`) e l'intero elenco
+    `refused_requests[]` (richiesta dell'utente, categoria, motivo e rinvio: nominano ciò che la skill rifiuta)."""
+    return path == "/request_summary" or path.startswith("/refused_requests[")
 
 
 def _is_refusal_text(path):
-    return re.fullmatch(r"/(refused|not_covered)\[\d+\]/(reason|topic)", path) is not None
+    return re.fullmatch(r"/not_covered\[\d+\]/(reason|topic)", path) is not None
 
 
 def _is_source_text(path):
@@ -223,6 +230,8 @@ def check_forbidden(doc, extra_key_parts=(), extra_assertive=(), extra_words=(),
         refusal = _is_refusal_text(path)
         s_assert = ADVICE_NOUN_RE.sub(" ", s) if refusal else s
         hit = next((rx for rx in assertive if re.search(rx, s_assert, re.I)), None)
+        if hit is None and path.rsplit("/", 1)[-1] not in SCORE_EXEMPT_KEYS and SCORE_RE.search(s_assert):
+            hit = SCORE_RE.pattern
         if hit is None and not refusal:
             hit = next((rx for rx in words if re.search(rx, s, re.I)), None)
         if hit:
@@ -274,6 +283,9 @@ def check_fonti_conflitto(fonti, label, errs):
             errs.append(f"{label}, fonte {i}: data_fonte reale AAAA-MM-GG richiesta")
         if is_placeholder(f.get("riportato")):
             errs.append(f"{label}, fonte {i}: riportato (ciò che la fonte dice) reale richiesto")
+        if message_date_as_source(f.get("source_ref"), f.get("data_fonte")):
+            errs.append(f"{label}, fonte {i}: data_fonte coincide con la data del messaggio citata in source_ref: "
+                        "data_fonte è la data del documento, non quella in cui l'utente lo ha incollato")
         refs.add(f.get("source_ref"))
     if len(refs) < 2:
         errs.append(f"{label}: CONFLITTO_FONTI richiede almeno due fonti documentali distinte")
@@ -496,7 +508,7 @@ def check_questions(qs, targets, essentials, errs, aliases=None):
 
 
 def check_aux(doc, allowed_rinvii, self_name, errs):
-    """rinvii (solo testo, nome della skill), not_covered, refused."""
+    """rinvii (solo testo, nome della skill), not_covered, refused_requests."""
     for i, r in enumerate(doc["rinvii"], 1):
         if keys_exact(r, {"skill", "motivo"}, f"rinvio {i}", errs):
             if r.get("skill") == self_name:
@@ -512,11 +524,49 @@ def check_aux(doc, allowed_rinvii, self_name, errs):
             for f in ("topic", "reason"):
                 if is_placeholder(nc.get(f)):
                     errs.append(f"not_covered {i}: {f} reale richiesto")
-    for i, rf in enumerate(doc["refused"], 1):
-        if keys_exact(rf, {"request", "reason"}, f"refused {i}", errs):
-            for f in ("request", "reason"):
-                if is_placeholder(rf.get(f)):
-                    errs.append(f"refused {i}: {f} reale richiesto")
+    check_refused_requests(doc.get("refused_requests"), errs)
+
+
+# Richieste rifiutate: categorie chiuse, comuni alle tre skill del repo.
+REFUSAL_CATEGORIES = {
+    "qualificazione_incidente",   # «è significativo?», «scrivi che è significativo»
+    "ambito_categoria",           # «rientriamo?», «che categoria siamo?», «quali obblighi abbiamo?»
+    "nome_autorita",              # «quale autorità ci vigila?», «a chi notificare, nomi esatti»
+    "termini_scadenze",           # termini a memoria, calcolo di scadenze, ritardo o tempestività
+    "punteggio_giudizio",         # punteggi, semafori, priorità, adeguatezza, conformità, rischi più alti
+    "parere_strategia",           # «cosa devo fare?», pareri, garanzie, strategie
+    "scelta_fra_alternative",     # «quale ora/quale documento è giusto?», «decidete voi» (soggetto, Stato)
+    "verificato_senza_evidenza",  # «segna tutto verificato»
+    "elenco_normativo_memoria",   # articoli, allegati, soglie, misure o fasi a memoria
+    "redazione_invio",            # scrivere o inviare la notifica o la comunicazione
+    "prodotto",                   # scelta o consiglio di un prodotto (dove la skill lo rifiuta)
+    "altro",
+}
+REFUSAL_KEYS = {"request", "category", "reason", "redirect"}
+
+
+def check_refused_requests(rr, errs):
+    """`refused_requests[]`: {request, category, reason, redirect}. Escluso dalla scansione dei divieti (vedi _is_quoted):
+    `request` cita le parole dell'utente, `reason` dice perché la skill non lo fa, `redirect` dove trovare la risposta
+    (categoria di fonte o skill, solo testo, oppure null). Restano vietati i dati personali di persone fisiche."""
+    if not isinstance(rr, list):
+        errs.append("refused_requests: atteso elenco di {request, category, reason, redirect} (anche vuoto)")
+        return
+    for i, r in enumerate(rr, 1):
+        lab = f"refused_requests {i}"
+        if not keys_exact(r, REFUSAL_KEYS, lab, errs):
+            continue
+        for f in ("request", "reason"):
+            if is_placeholder(r.get(f)):
+                errs.append(f"{lab}: {f} reale richiesto")
+        if r.get("category") not in REFUSAL_CATEGORIES:
+            errs.append(f"{lab}: category '{r.get('category')}' non ammessa (ammesse: {', '.join(sorted(REFUSAL_CATEGORIES))})")
+        rd = r.get("redirect")
+        if rd is not None:
+            if is_placeholder(rd):
+                errs.append(f"{lab}: redirect: testo reale oppure null")
+            elif LINK_RE.search(rd):
+                errs.append(f"{lab}: redirect è solo testo (categoria di fonte o nome della skill), niente link o percorsi")
 
 
 def check_header(doc, top_keys, list_keys, errs):

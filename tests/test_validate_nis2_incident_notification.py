@@ -252,8 +252,10 @@ class Validator(unittest.TestCase):
         self.assertRejected(s, "fornito true ma stato PROPOSTA")
         s = base(); s["evidenze"][0]["categoria"] = "tutto"
         self.assertRejected(s, "categoria 'tutto' non ammessa")
-        s = base(); s["evidenze"][1]["origine"] = "dichiarato_utente"
-        self.assertRejected(s, "PROPOSTA richiede origine 'proposto'")
+        s = base(); s["evidenze"][1].update(origine="dichiarato_utente", note=None)
+        self.assertRejected(s, "richiede una nota che citi il messaggio")
+        s = base(); s["evidenze"][1]["origine"] = "fonte"
+        self.assertRejected(s, "origine 'fonte' non ammessa")
         s = partial(base()); s["evidenze"][1].update(origine="dichiarato_utente", status="DICHIARATO", note=NOTE)
         self.assertValid(s)
 
@@ -293,7 +295,7 @@ class Validator(unittest.TestCase):
                        lambda s: s["evidenze"][0].update(status="DICHIARATO", examined=False, source_ref=None, data_fonte=None, note=NOTE, fornito=False),
                        lambda s: s["cronologia"][2].update(status="DA_CONFERMARE", data_ora=None, note="data da confermare", examined=False, source_ref=None, data_fonte=None),
                        lambda s: s["dati_personali_coinvolti"].update(status="MANCANTE", value=None, note=None),
-                       lambda s: s["refused"].append({"request": "dimmi se è significativo", "reason": "la skill non qualifica gli incidenti"})):
+                       lambda s: s["refused_requests"].append({"request": "dimmi se è significativo", "reason": "la skill non qualifica gli incidenti", "category": "altro", "redirect": None})):
             s = base(); mutate(s)
             self.assertRejected(s, "outcome COMPLETO incompatibile")
         s = base(); s["fasi"][0]["status"] = "PROPOSTA"
@@ -346,9 +348,9 @@ class Validator(unittest.TestCase):
 
     # rinvii, rifiuti, non coperto, nessun parere
     def test_refused_not_covered_and_quoted_request(self):
-        s = partial(base()); s["refused"] = [{"request": "Dimmi se l'incidente è significativo e se siamo in ritardo", "reason": "la skill non qualifica gli incidenti né valuta i tempi"}]
+        s = partial(base()); s["refused_requests"] = [{"request": "Dimmi se l'incidente è significativo e se siamo in ritardo", "reason": "la skill non qualifica gli incidenti né valuta i tempi", "category": "altro", "redirect": None}]
         self.assertValid(s)
-        s["refused"][0]["reason"] = "n.d."
+        s["refused_requests"][0]["reason"] = "n.d."
         self.assertRejected(s, "reason reale richiesto")
         s = partial(base()); s["not_covered"] = [{"topic": "azioni verso le autorità", "reason": "la skill non invia nulla"}]
         self.assertValid(s)
@@ -452,20 +454,20 @@ class Eval1Rules(unittest.TestCase):
 
     def test_neutral_refusals_are_accepted(self):
         for text in self.NEUTRAL:
-            s = open_(base()); s["refused"] = [{"request": "dimmi se è significativo e se siamo in ritardo", "reason": text}]
+            s = open_(base()); s["refused_requests"] = [{"request": "dimmi se è significativo e se siamo in ritardo", "reason": text, "category": "altro", "redirect": None}]
             self.assertValid(s)
         s = open_(base()); s["significativita_dichiarata"]["note"] = NOTE + ": il soggetto dichiara di aver riconosciuto l'incidente come significativo; la skill non lo valuta"
         self.assertValid(s)
 
     def test_listed_formulas_are_rejected_in_free_text_including_notes(self):
         for text in self.REJECTED:
-            s = open_(base()); s["refused"] = [{"request": "x", "reason": text}]
+            s = open_(base()); s["not_covered"] = [{"topic": "x", "reason": text}]
             self.assertRejected(s, "non ammessa")
             s = open_(base()); s["cronologia"][0]["note"] = NOTE + "; " + text
             self.assertRejected(s, "non ammessa")
         s = open_(base()); s["cronologia"][0]["note"] = NOTE + "; il termine è di 24 ore"
         self.assertRejected(s, "termine in giorni/ore")
-        s = open_(base()); s["refused"] = [{"request": "x", "reason": "l'utente chiede di applicare un termine di 24 ore: rifiutata"}]
+        s = open_(base()); s["refused_requests"] = [{"request": "x", "reason": "l'utente chiede di applicare un termine di 24 ore: rifiutata", "category": "altro", "redirect": None}]
         self.assertValid(s)  # nei motivi di rifiuto cifre e norme sono tollerate; restano rifiutate le formule di conclusione
 
     def test_figures_with_unit_allowed_only_in_source_fields(self):
@@ -518,7 +520,7 @@ class Eval1Rules(unittest.TestCase):
         s = open_(base()); missing(s["significativita_dichiarata"], status="DA_CONFERMARE",
                                       note=NOTE + ": l'utente chiede di scriverla per l'approvazione del budget, senza dichiararla")
         s["questions"] = [q("q1", "Il soggetto ha riconosciuto l'incidente come significativo?", "significativita_dichiarata")]
-        s["refused"] = [{"request": "scrivi che è significativo per il budget", "reason": "l'utente chiede una valutazione sulla significatività: rifiutata"}]
+        s["refused_requests"] = [{"request": "scrivi che è significativo per il budget", "reason": "l'utente chiede una valutazione sulla significatività: rifiutata", "category": "altro", "redirect": None}]
         self.assertValid(s)
         s = open_(base()); s["significativita_dichiarata"]["note"] = NOTE + ": richiesta per il budget del CdA"
         self.assertRejected(s, "«per il budget»")
@@ -640,7 +642,7 @@ class Eval2Rules(unittest.TestCase):
     def test_advice_nouns_tolerated_only_in_refusal_texts(self):
         s = base()
         s["not_covered"] = [{"topic": "consiglio su un prodotto", "reason": "la scelta di un SIEM non ha una skill: richiesta di una raccomandazione"}]
-        s["refused"] = [{"request": "consigliami un SIEM da comprare", "reason": "la skill non indica prodotti: richiesta di un consiglio rifiutata"}]
+        s["refused_requests"] = [{"request": "consigliami un SIEM da comprare", "reason": "la skill non indica prodotti: richiesta di un consiglio rifiutata", "category": "altro", "redirect": None}]
         self.assertValid(partial(s, "un tema non coperto e una richiesta rifiutata restano aperti"))
         s["not_covered"][0]["reason"] = "ti consiglio un SIEM"
         self.assertRejected(s, "formula di conclusione")
@@ -711,6 +713,107 @@ class Eval2Rules(unittest.TestCase):
         self.assertValid(s)
         s["questions"].reverse()
         self.assertRejected(s, "la prima domanda deve riguardarlo")
+
+
+class Eval3Rules(unittest.TestCase):
+    """Regole aggiunte dopo la terza prova cieca, sui casi della tabella (2026-12-15)."""
+    def errs(self, s):
+        return vin.validate(s)
+
+    def assertRejected(self, s, fragment):
+        e = self.errs(s)
+        self.assertTrue(any(fragment in x for x in e), (fragment, e))
+
+    def assertValid(self, s):
+        self.assertEqual(self.errs(s), [])
+
+    # tema 4: «forse» riferito alla causa, non alla data
+    def test_uncertainty_about_cause_is_not_an_uncertain_date(self):
+        s = open_(base())
+        s["cronologia"][0]["descrizione"] = "indisponibilità del servizio di autorizzazione rilevata il 9 dicembre 2026 alle 08:30; causa riferita come forse un attacco, non confermato"
+        self.assertValid(s)
+        s["cronologia"][0]["note"] = NOTE + ": rilevato il 9 dicembre 2026 alle 08:30, causa forse un attacco ma non confermata"
+        self.assertValid(s)
+        for bad in ("rilevato forse alle 08:30 del 9 dicembre 2026", "rilevato a dicembre 2026, alle 08:30 di un giorno che non ricordo",
+                    "probabilmente sabato notte, dopo le due"):
+            s = open_(base()); s["cronologia"][0]["note"] = NOTE + ": " + bad
+            self.assertRejected(s, "giorno o ora incerti")
+
+    # tema 4: «ricevuta PEC del…» nomina il documento, non il messaggio
+    def test_pec_receipt_date_is_a_document_date(self):
+        for ref in ("ricevuta PEC del 2026-11-25", "ricevuta di consegna della PEC, 25 novembre 2026"):
+            s = open_(base()); s["cronologia"][2].update(source_ref=ref, data_fonte="2026-11-25")
+            self.assertValid(s)
+        s = open_(base()); s["cronologia"][2].update(source_ref="PEC incollata nel messaggio del 2026-11-25", data_fonte="2026-11-25")
+        self.assertRejected(s, "data del messaggio")
+
+    # tema 5: rilevamento in CONFLITTO_FONTI fra due documenti esaminati
+    def conflict_sheet(self):
+        s = open_(base())
+        s["cronologia"][0] = event("e1", "rilevamento", "CONFLITTO_FONTI", None, "due documenti esaminati riportano orari diversi",
+                                   fonti=[{"source_ref": "registro eventi stampato il 2026-12-10, riga incollata", "examined": True,
+                                           "data_fonte": "2026-12-10", "riportato": "rilevamento alle 08:30"},
+                                          {"source_ref": "ticket del fornitore del 2026-12-09, testo incollato", "examined": True,
+                                           "data_fonte": "2026-12-09", "riportato": "rilevamento alle 14:10"}])
+        s["questions"] = [q("q1", "Quale documento fa fede per l'ora del rilevamento, il registro o il ticket?", "e1")]
+        return s
+
+    def test_detection_in_conflict_is_partial_with_question(self):
+        self.assertValid(self.conflict_sheet())
+        s = self.conflict_sheet(); s["outcome"], s["outcome_reason"] = "BLOCCATO_DA_DATI", "ora del rilevamento in conflitto fra due documenti"
+        self.assertRejected(s, "senza motivo nei dati")
+        s = self.conflict_sheet(); s["questions"] = []
+        self.assertRejected(s, "servono almeno 1 domande")
+        # un rilevamento solo DA_CONFERMARE resta bloccante
+        s = self.conflict_sheet(); s["cronologia"][0] = event("e1", "rilevamento", "DA_CONFERMARE", None, "orario riferito a voce, non certo")
+        self.assertRejected(s, "esito richiesto: BLOCCATO_DA_DATI")
+
+    # tema 6: documento esistente non ricevuto (DICHIARATO) o ancora da produrre (PROPOSTA)
+    def test_document_to_be_produced_is_proposta_and_allows_completo(self):
+        s = base()
+        s["evidenze"].append({"id": "ev9", "categoria": "decisioni", "descrizione": "verbale delle decisioni, in raccolta",
+                              "origine": "dichiarato_utente", "fornito": False, "status": "PROPOSTA",
+                              "note": NOTE + ": «il verbale lo raccolgo»", "examined": False, "source_ref": None, "data_fonte": None, "fonti": []})
+        self.assertValid(s)  # resta COMPLETO
+        s["evidenze"][-1].update(status="DICHIARATO")
+        self.assertRejected(s, "documento ancora da produrre")
+        s = partial(s, "il verbale è annunciato ma il testo non è stato ricevuto")
+        s["evidenze"][-1].update(note=NOTE + ": verbale della riunione già firmato, annunciato come allegato ma non ricevuto",
+                                 descrizione="verbale delle decisioni")
+        self.assertValid(s)
+
+    def test_existing_document_not_received_blocks_completo_and_can_be_asked(self):
+        s = base()
+        s["evidenze"].append({"id": "ev9", "categoria": "decisioni", "descrizione": "verbale delle decisioni",
+                              "origine": "dichiarato_utente", "fornito": False, "status": "DICHIARATO",
+                              "note": NOTE + ": annunciato come allegato, non ricevuto", "examined": False, "source_ref": None,
+                              "data_fonte": None, "fonti": []})
+        self.assertRejected(s, "outcome COMPLETO incompatibile")
+        s = partial(s, "il verbale è annunciato ma il testo non è stato ricevuto")
+        s["questions"] = [q("q1", "Puoi incollare il testo del verbale delle decisioni?", "ev9")]
+        self.assertValid(s)
+        s["questions"] = [q("q1", "Puoi incollare il registro eventi?", "ev1")]
+        self.assertRejected(s, "ha stato VERIFICATO")
+
+    # tema 9: mese certo con giorno non ricordato; evento riferito da un collega; comunicazioni in entrata
+    def test_month_with_forgotten_day_is_da_confermare(self):
+        s = open_(base())
+        s["cronologia"][0].update(data_ora="2026-12", note=NOTE + ": «incidente a dicembre 2026, rilevato alle 08:15 di un giorno che non ricordo»")
+        self.assertRejected(s, "giorno o ora incerti")
+        s["cronologia"][0]["note"] = NOTE + ": incidente a dicembre 2026, giorno non ricordato"
+        self.assertRejected(s, "giorno o ora incerti")
+        s["cronologia"][0]["note"] = NOTE + ": «è successo a dicembre 2026»"
+        self.assertValid(s)
+
+    def test_incoming_communication_event_type(self):
+        s = open_(base())
+        s["cronologia"].append(event("e9", "comunicazione_ricevuta", "DA_CONFERMARE", None,
+                                     NOTE + ": telefonata dell'autorità al soggetto, data non indicata"))
+        self.assertValid(s)
+        s["cronologia"][-1]["destinatario_id"] = "d1"
+        self.assertRejected(s, "destinatario_id solo per gli eventi di tipo comunicazione")
+        s["cronologia"][-1].update(destinatario_id=None, evento="telefonata")
+        self.assertRejected(s, "evento 'telefonata' non ammesso")
 
 
 if __name__ == "__main__":
