@@ -75,6 +75,10 @@ def uncertain_date(text):
     """True se una proposizione contiene insieme un'espressione di data o ora e una parola di incertezza:
     «rilevato forse sabato» sì, «il 7 dicembre alle 10; causa forse un attacco» no (l'incertezza riguarda la causa)."""
     return any(UNCERTAIN_RE.search(c) and DATE_HINT_RE.search(c) for c in CLAUSE_SPLIT_RE.split(text))
+# Documento ancora da produrre o in raccolta: PROPOSTA, non DICHIARATO (che è il documento esistente non ricevuto).
+TO_PRODUCE_RE = re.compile(r"\b(?:lo|la|li|le|l')\s*(?:raccolgo|raccogliamo|preparo|prepariamo|redigo|redigiamo|scrivo|scriviamo|produco|produciamo|faccio|facciamo)\b"
+                           r"|\bin\s+(?:raccolta|preparazione|redazione|corso\s+di\s+redazione)\b|\bda\s+(?:produrre|redigere|preparare|raccogliere)\b"
+                           r"|\bnon\s+ancora\s+(?:redatt\w+|prodott\w+|pronto|pronta|esistent\w+)", re.I)
 BUDGET_RE = re.compile(r"\b(budget|bilancio|approvazion\w+|finanziament\w+|cda|consiglio di amministrazione)\b", re.I)
 
 # Qualificazione dell'incidente, obblighi e tempestività: mai prodotte dalla skill.
@@ -261,8 +265,11 @@ def validate(doc):
         vc.check_meta(e, lab, errs, EVID_STATUSES, True, value_needs_value=False)
         if og == "proposto" and st not in ("PROPOSTA", "NON_APPLICABILE"):
             errs.append(f"{lab}: un'evidenza 'proposto' è solo PROPOSTA (da riscontrare con l'utente e con la fonte)")
-        if st == "PROPOSTA" and og != "proposto":
-            errs.append(f"{lab}: PROPOSTA richiede origine 'proposto'")
+        if st == "PROPOSTA" and og == "dichiarato_utente" and e.get("note") is None:
+            errs.append(f"{lab}: PROPOSTA annunciata dall'utente (documento ancora da produrre) richiede una nota che citi il messaggio")
+        if st == "DICHIARATO" and e.get("fornito") is False and TO_PRODUCE_RE.search(f"{e.get('descrizione') or ''} {e.get('note') or ''}"):
+            errs.append(f"{lab}: documento ancora da produrre o in raccolta («lo raccolgo», «lo preparo»): è PROPOSTA "
+                        "(DICHIARATO con fornito false è il documento esistente annunciato e non ricevuto)")
         if e.get("fornito") is True and st in ("DICHIARATO", "MANCANTE", "PROPOSTA"):
             errs.append(f"{lab}: fornito true ma stato {st}: un documento fornito si esamina (VERIFICATO, DA_CONFERMARE o NON_VERIFICABILE)")
         if e.get("fornito") is False and (st == "VERIFICATO" or e.get("examined") is True):
@@ -282,7 +289,11 @@ def validate(doc):
     for coll in ("cronologia", "destinatari", "fasi", "termini", "evidenze", "fonti_da_consultare"):
         for it in doc[coll]:
             if isinstance(it, dict) and isinstance(it.get("id"), str):
-                targets.setdefault(it["id"], it.get("status"))
+                st_it = it.get("status")
+                # documento esistente annunciato e non ricevuto: il suo testo manca, si può chiedere di incollarlo
+                if coll == "evidenze" and st_it == "DICHIARATO" and it.get("fornito") is False:
+                    st_it = "MANCANTE"
+                targets.setdefault(it["id"], st_it)
     st = {k: facts[k].get("status") for k in facts}
     na_state = st["stato_membro"] == "NON_APPLICABILE"
     aliases = {c["id"]: "cronologia" for c in cr if c.get("evento") == "rilevamento" and isinstance(c.get("id"), str)}
@@ -335,7 +346,7 @@ def validate(doc):
     if any(t.get("status") in ("MANCANTE", "DA_CONFERMARE", "NON_VERIFICABILE") for t in ts):
         blockers.append("termini ancora aperti")
     if not any(e.get("status") == "VERIFICATO" for e in ev) or any(e.get("status") not in ("VERIFICATO", "PROPOSTA", "NON_APPLICABILE") for e in ev):
-        blockers.append("evidenze assenti, non fornite o mancanti")
+        blockers.append("evidenze assenti, non fornite (DICHIARATO con fornito false) o mancanti")
     for c in sorted(CATEGORIE):
         if not cats.get(c) or any(s not in ("VERIFICATO", "NON_APPLICABILE") for s in cats[c]):
             blockers.append(f"fonti '{c}' non esaminate")

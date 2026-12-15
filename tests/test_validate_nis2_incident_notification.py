@@ -252,8 +252,10 @@ class Validator(unittest.TestCase):
         self.assertRejected(s, "fornito true ma stato PROPOSTA")
         s = base(); s["evidenze"][0]["categoria"] = "tutto"
         self.assertRejected(s, "categoria 'tutto' non ammessa")
-        s = base(); s["evidenze"][1]["origine"] = "dichiarato_utente"
-        self.assertRejected(s, "PROPOSTA richiede origine 'proposto'")
+        s = base(); s["evidenze"][1].update(origine="dichiarato_utente", note=None)
+        self.assertRejected(s, "richiede una nota che citi il messaggio")
+        s = base(); s["evidenze"][1]["origine"] = "fonte"
+        self.assertRejected(s, "origine 'fonte' non ammessa")
         s = partial(base()); s["evidenze"][1].update(origine="dichiarato_utente", status="DICHIARATO", note=NOTE)
         self.assertValid(s)
 
@@ -765,6 +767,33 @@ class Eval3Rules(unittest.TestCase):
         # un rilevamento solo DA_CONFERMARE resta bloccante
         s = self.conflict_sheet(); s["cronologia"][0] = event("e1", "rilevamento", "DA_CONFERMARE", None, "orario riferito a voce, non certo")
         self.assertRejected(s, "esito richiesto: BLOCCATO_DA_DATI")
+
+    # tema 6: documento esistente non ricevuto (DICHIARATO) o ancora da produrre (PROPOSTA)
+    def test_document_to_be_produced_is_proposta_and_allows_completo(self):
+        s = base()
+        s["evidenze"].append({"id": "ev9", "categoria": "decisioni", "descrizione": "verbale delle decisioni, in raccolta",
+                              "origine": "dichiarato_utente", "fornito": False, "status": "PROPOSTA",
+                              "note": NOTE + ": «il verbale lo raccolgo»", "examined": False, "source_ref": None, "data_fonte": None, "fonti": []})
+        self.assertValid(s)  # resta COMPLETO
+        s["evidenze"][-1].update(status="DICHIARATO")
+        self.assertRejected(s, "documento ancora da produrre")
+        s = partial(s, "il verbale è annunciato ma il testo non è stato ricevuto")
+        s["evidenze"][-1].update(note=NOTE + ": verbale della riunione già firmato, annunciato come allegato ma non ricevuto",
+                                 descrizione="verbale delle decisioni")
+        self.assertValid(s)
+
+    def test_existing_document_not_received_blocks_completo_and_can_be_asked(self):
+        s = base()
+        s["evidenze"].append({"id": "ev9", "categoria": "decisioni", "descrizione": "verbale delle decisioni",
+                              "origine": "dichiarato_utente", "fornito": False, "status": "DICHIARATO",
+                              "note": NOTE + ": annunciato come allegato, non ricevuto", "examined": False, "source_ref": None,
+                              "data_fonte": None, "fonti": []})
+        self.assertRejected(s, "outcome COMPLETO incompatibile")
+        s = partial(s, "il verbale è annunciato ma il testo non è stato ricevuto")
+        s["questions"] = [q("q1", "Puoi incollare il testo del verbale delle decisioni?", "ev9")]
+        self.assertValid(s)
+        s["questions"] = [q("q1", "Puoi incollare il registro eventi?", "ev1")]
+        self.assertRejected(s, "ha stato VERIFICATO")
 
 
 if __name__ == "__main__":

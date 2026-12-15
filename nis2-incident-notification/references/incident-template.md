@@ -32,7 +32,14 @@ La scheda è un file JSON validato con `python3 scripts/validate_nis2_incident_n
 `id`, `fase_id` (id di una fase o `null`), `descrizione`, `termine_testo` e `decorrenza_testo` (testo come compare nella fonte esaminata o come lo dichiara l'utente; altrimenti `null`), `origine` (`fonte` o `dichiarato_utente`), `fonte_id`, `riferimento_fonte`, `status` (VERIFICATO, DICHIARATO, MANCANTE, DA_CONFERMARE, NON_VERIFICABILE, NON_APPLICABILE), `note`. Nessun campo di scadenza: la skill non calcola né ricorda termini. DICHIARATO richiede `termine_testo` e una nota che dica che l'utente lo legge in un documento che nomina (anche non fornito); se lo ricorda a memoria, lo ha sentito per telefono o a voce, o lo propone in forma ipotetica: DA_CONFERMARE con `termine_testo` e `decorrenza_testo` null e nota senza cifre. Decorrenza ricordata senza numero: DA_CONFERMARE con `termine_testo` null.
 
 ## `evidenze[]`
-`id`, `categoria` (`registro_eventi`, `comunicazioni`, `valutazioni`, `decisioni`, `rapporti_tecnici`, `altro`), `descrizione` (del documento, non il contenuto), `origine` (`dichiarato_utente`, `proposto`), `fornito` (true/false), più `status`, `note`, `examined`, `source_ref`, `data_fonte`, `fonti`. Un documento non fornito (anche «allegato» ma non ricevuto) non è mai VERIFICATO: `fornito` false, DICHIARATO.
+`id`, `categoria` (`registro_eventi`, `comunicazioni`, `valutazioni`, `decisioni`, `rapporti_tecnici`, `altro`), `descrizione` (del documento, non il contenuto), `origine` (`dichiarato_utente`, `proposto`), `fornito` (true/false), più `status`, `note`, `examined`, `source_ref`, `data_fonte`, `fonti`. Un documento non fornito non è mai VERIFICATO.
+
+| Caso | Stato | `fornito` | `origine` | Effetto sull'esito |
+| --- | --- | --- | --- | --- |
+| documento fornito ed esaminato | VERIFICATO | true | `dichiarato_utente` | nessuno |
+| documento esistente annunciato o «allegato» ma non ricevuto | DICHIARATO, nota che cita il messaggio | false | `dichiarato_utente` | impedisce COMPLETO; domanda ammessa con `resolves` l'id dell'evidenza |
+| documento ancora da produrre o in raccolta («il verbale lo raccolgo», «lo preparo») | PROPOSTA, nota che cita il messaggio | false | `dichiarato_utente` | non impedisce COMPLETO |
+| documento suggerito dalla skill | PROPOSTA | false | `proposto` | non impedisce COMPLETO |
 
 ## `fonti_da_consultare[]`
 Una voce per categoria: `testo_direttiva`, `atto_recepimento`, `istruzioni_autorita`: `id`, `categoria`, `descrizione` (senza articoli né numeri), `riferimento_fonte` (solo se VERIFICATO), più `status`, `note`, `examined`, `source_ref`, `data_fonte`, `fonti`.
