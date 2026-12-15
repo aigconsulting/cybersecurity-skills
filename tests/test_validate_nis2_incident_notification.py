@@ -745,6 +745,27 @@ class Eval3Rules(unittest.TestCase):
         s = open_(base()); s["cronologia"][2].update(source_ref="PEC incollata nel messaggio del 2026-11-25", data_fonte="2026-11-25")
         self.assertRejected(s, "data del messaggio")
 
+    # tema 5: rilevamento in CONFLITTO_FONTI fra due documenti esaminati
+    def conflict_sheet(self):
+        s = open_(base())
+        s["cronologia"][0] = event("e1", "rilevamento", "CONFLITTO_FONTI", None, "due documenti esaminati riportano orari diversi",
+                                   fonti=[{"source_ref": "registro eventi stampato il 2026-12-10, riga incollata", "examined": True,
+                                           "data_fonte": "2026-12-10", "riportato": "rilevamento alle 08:30"},
+                                          {"source_ref": "ticket del fornitore del 2026-12-09, testo incollato", "examined": True,
+                                           "data_fonte": "2026-12-09", "riportato": "rilevamento alle 14:10"}])
+        s["questions"] = [q("q1", "Quale documento fa fede per l'ora del rilevamento, il registro o il ticket?", "e1")]
+        return s
+
+    def test_detection_in_conflict_is_partial_with_question(self):
+        self.assertValid(self.conflict_sheet())
+        s = self.conflict_sheet(); s["outcome"], s["outcome_reason"] = "BLOCCATO_DA_DATI", "ora del rilevamento in conflitto fra due documenti"
+        self.assertRejected(s, "senza motivo nei dati")
+        s = self.conflict_sheet(); s["questions"] = []
+        self.assertRejected(s, "servono almeno 1 domande")
+        # un rilevamento solo DA_CONFERMARE resta bloccante
+        s = self.conflict_sheet(); s["cronologia"][0] = event("e1", "rilevamento", "DA_CONFERMARE", None, "orario riferito a voce, non certo")
+        self.assertRejected(s, "esito richiesto: BLOCCATO_DA_DATI")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -272,10 +272,13 @@ def validate(doc):
     # --- domande, rinvii ---
     cr = [c for c in doc["cronologia"] if isinstance(c, dict)]
     cron_known = any(c.get("evento") == "rilevamento" and c.get("status") in vc.KNOWN for c in cr)
+    # Un rilevamento in CONFLITTO_FONTI fra due documenti esaminati rende noto il perimetro: esito PARZIALE,
+    # con domanda su quale documento fa fede (la cronologia resta un dato essenziale aperto).
+    cron_conflict = any(c.get("evento") == "rilevamento" and c.get("status") == "CONFLITTO_FONTI" for c in cr)
     targets = {"stato_membro": facts["stato_membro"].get("status"),
                "significativita_dichiarata": facts["significativita_dichiarata"].get("status"),
                "dati_personali_coinvolti": facts["dati_personali_coinvolti"].get("status"),
-               "cronologia": "DICHIARATO" if cron_known else "MANCANTE"}
+               "cronologia": "DICHIARATO" if cron_known else ("CONFLITTO_FONTI" if cron_conflict else "MANCANTE")}
     for coll in ("cronologia", "destinatari", "fasi", "termini", "evidenze", "fonti_da_consultare"):
         for it in doc[coll]:
             if isinstance(it, dict) and isinstance(it.get("id"), str):
@@ -300,8 +303,9 @@ def validate(doc):
     blocked_data = None
     if st["stato_membro"] in unknown:
         blocked_data = "Stato membro non noto: non si sa quale atto di recepimento e quale autorità consultare"
-    elif not cron_known:
-        blocked_data = "nessun fatto sull'incidente (rilevamento) dichiarato o verificato: soggetto dell'incidente ignoto"
+    elif not cron_known and not cron_conflict:
+        blocked_data = ("nessun fatto sull'incidente (rilevamento) dichiarato, verificato o in conflitto fra due documenti esaminati: "
+                        "soggetto dell'incidente ignoto")
     stuck_what = ([k for k in ("stato_membro",) if st[k] in stuck] +
                   [c for c in ESSENZIALI_FONTI if any(s in stuck for s in cats.get(c, []))])
     blocked_fonti = ("dato o fonte essenziale in CONFLITTO_FONTI o NON_VERIFICABILE (" + ", ".join(stuck_what) + ")") if stuck_what else None
