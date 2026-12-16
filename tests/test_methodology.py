@@ -131,6 +131,13 @@ class ExamplesTests(Base):
                 self.assertEqual(complete["outcome"], "COMPLETO")
                 self.assertTrue(partial["questions"] and partial["refused_requests"])
 
+    def test_partial_example_shows_conflict(self):
+        """Prova cieca 1, tema 3: l'esempio mostra un conflitto inventario/scansione sullo stesso periodo."""
+        r3 = PARTIAL["rows"][2]["data"]["esposizione"]
+        self.assertEqual(r3["status"], "CONFLITTO_FONTI")
+        self.assertEqual(len({s["ref"] for s in r3["sources"] if s["examined"]}), 2)
+        self.assertIn("parere-di-merito", {r["category"] for r in PARTIAL["refused_requests"]})
+
     def test_contract_valid_and_versioned(self):
         self.assertEqual(vm.check_contracts(CONTRACT_DOC), [])
         self.assertEqual(CONTRACT_DOC["version"], "1.1")
@@ -353,7 +360,7 @@ class CommonStatusTests(Base):
     def test_conflict(self):
         good = entry(None, "CONFLITTO_FONTI", "I due testi divergono sullo stesso fatto.", [SRC, SRC2])
         d = self.row1("controlli", good)
-        d["questions"].append(q("R1/controlli", "Q3", "Quale dei due testi descrive le copie attuali?"))
+        d["questions"][2:] = [q("R1/controlli", "Q3", "Quale dei due testi descrive le copie attuali?")]
         self.ok(d)
         one = copy.deepcopy(d)
         one["rows"][0]["data"]["controlli"]["sources"] = [dict(SRC)]
@@ -522,12 +529,12 @@ class CommonTextTests(Base):
 class QuestionTests(Base):
     def test_question_mutations(self):
         muts = {
-            "quattro": lambda d: d["questions"].extend([q("R2/scenario", "Q3"), q("R1/impatto", "Q4"), q("scope", "Q5")]),
-            "campo chiuso": lambda d: d["questions"].append(q("R1/asset", "Q3")),
-            "proposta": lambda d: d["questions"].append(q("R1/verifica_necessaria", "Q3")),
-            "ipotesi": lambda d: d["questions"].append(q("R2/scenario", "Q3")),
-            "sconosciuto": lambda d: d["questions"].append(q("R9/asset", "Q3")),
-            "scope noto": lambda d: d["questions"].append(q("scope", "Q3")),
+            "quattro": lambda d: d["questions"].append(q("R3/controlli", "Q4")),  # valida, ma oltre il massimo
+            "campo chiuso": lambda d: d["questions"].__setitem__(2, q("R1/asset", "Q3")),
+            "proposta": lambda d: d["questions"].__setitem__(2, q("R1/verifica_necessaria", "Q3")),
+            "ipotesi": lambda d: d["questions"].__setitem__(2, q("R2/scenario", "Q3")),
+            "sconosciuto": lambda d: d["questions"].__setitem__(2, q("R9/asset", "Q3")),
+            "scope noto": lambda d: d["questions"].__setitem__(2, q("scope", "Q3")),
             "doppia": lambda d: d["questions"][1].update(resolves="R2/asset"),
             "due punti interrogativi": lambda d: d["questions"][0].update(text="Hai l'inventario? E il contratto?"),
             "nessun punto interrogativo": lambda d: d["questions"][0].update(text="Incolla l'inventario aggiornato."),
@@ -544,16 +551,16 @@ class QuestionTests(Base):
         """Prova cieca 1, tema 2: si può chiedere la prova di un fatto DICHIARATO, non di una scelta o di un'ipotesi."""
         d = copy.deepcopy(PARTIAL)
         self.assertEqual(d["rows"][0]["data"]["controlli"]["status"], "DICHIARATO")
-        d["questions"].append(q("R1/controlli", "Q3", "Puoi incollare la procedura delle copie di sicurezza, con la sua data?"))
+        d["questions"][2:] = [q("R1/controlli", "Q3", "Puoi incollare la procedura delle copie di sicurezza, con la sua data?")]
         self.ok(d)
         d["questions"][1] = q("R1/controlli", "Q2", "Hai anche il registro delle copie di sicurezza?")
         self.bad(d, "già oggetto")
         d = copy.deepcopy(PARTIAL)
         self.assertEqual(d["rows"][0]["data"]["minaccia"]["status"], "DICHIARATO")  # minaccia non è un fatto
-        d["questions"].append(q("R1/minaccia", "Q3", "Puoi incollare le segnalazioni di phishing, con la loro data?"))
+        d["questions"][2:] = [q("R1/minaccia", "Q3", "Puoi incollare le segnalazioni di phishing, con la loro data?")]
         self.bad(d, "prova di un fatto DICHIARATO")
         d = copy.deepcopy(PARTIAL)
-        d["questions"].append(q("R1/scenario", "Q3", "Puoi descrivere meglio lo scenario ipotizzato?"))
+        d["questions"][2:] = [q("R1/scenario", "Q3", "Puoi descrivere meglio lo scenario ipotizzato?")]
         self.bad(d, "prova di un fatto DICHIARATO")
         for skill, res in (("architecture-assessment", "R3/componente"), ("compliance-assessment", "R2/requisito")):
             with self.subTest(skill):
