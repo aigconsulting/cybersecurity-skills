@@ -540,6 +540,32 @@ class QuestionTests(Base):
                 fn(d)
                 self.bad(d)
 
+    def test_question_on_declared_fact(self):
+        """Prova cieca 1, tema 2: si può chiedere la prova di un fatto DICHIARATO, non di una scelta o di un'ipotesi."""
+        d = copy.deepcopy(PARTIAL)
+        self.assertEqual(d["rows"][0]["data"]["controlli"]["status"], "DICHIARATO")
+        d["questions"].append(q("R1/controlli", "Q3", "Puoi incollare la procedura delle copie di sicurezza, con la sua data?"))
+        self.ok(d)
+        d["questions"][1] = q("R1/controlli", "Q2", "Hai anche il registro delle copie di sicurezza?")
+        self.bad(d, "già oggetto")
+        d = copy.deepcopy(PARTIAL)
+        self.assertEqual(d["rows"][0]["data"]["minaccia"]["status"], "DICHIARATO")  # minaccia non è un fatto
+        d["questions"].append(q("R1/minaccia", "Q3", "Puoi incollare le segnalazioni di phishing, con la loro data?"))
+        self.bad(d, "prova di un fatto DICHIARATO")
+        d = copy.deepcopy(PARTIAL)
+        d["questions"].append(q("R1/scenario", "Q3", "Puoi descrivere meglio lo scenario ipotizzato?"))
+        self.bad(d, "prova di un fatto DICHIARATO")
+        for skill, res in (("architecture-assessment", "R3/componente"), ("compliance-assessment", "R2/requisito")):
+            with self.subTest(skill):
+                ex = load_example(skill, "example.json")
+                status = next(r["data"][res.split("/")[1]]["status"] for r in ex["rows"] if r["id"] == res.split("/")[0])
+                self.assertEqual(status, "DICHIARATO")
+                ex["questions"][2:] = [q(res, "Q3", "Puoi incollare il documento che lo riporta, con la sua data?")]
+                if res.split("/")[1] in CONTRACTS[skill]["facts"]:
+                    self.ok(ex, skill)
+                else:  # requisito dichiarato: non è un fatto del contratto
+                    self.bad(ex, "prova di un fatto DICHIARATO", skill)
+
     def test_minimum_questions_on_open_essentials(self):
         d = copy.deepcopy(PARTIAL)
         d["questions"] = [q("R2/controlli")]

@@ -29,7 +29,7 @@ Esiti, in quest'ordine di precedenza:
 Un rifiuto non è una lacuna. In questa skill i campi essenziali sono `componente` e `tipo_vista`; i fatti sono `componente` e `relazione` (una relazione dedotta o TO-BE lascia la scheda PARZIALE).
 
 ## Domande
-Al massimo 3, una per dato e con un solo punto interrogativo; `resolves` è `scope` (se null) oppure `RIGA/campo` di un campo aperto (MANCANTE, DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI). Con N campi essenziali aperti servono almeno min(3, N) domande su di essi. Prima il perimetro, poi i documenti che sbloccano più righe (schema di rete, documento di architettura).
+Al massimo 3, una per dato e con un solo punto interrogativo; `resolves` è `scope` (se null), `RIGA/campo` di un campo aperto (MANCANTE, DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI) oppure di un fatto (`componente`, `relazione`) DICHIARATO di cui si chiede la prova («Puoi incollare l'inventario che riporta il firewall, con la sua data?»); mai su una PROPOSTA o su una scelta dichiarata. Con N campi essenziali aperti servono almeno min(3, N) domande su di essi. Prima il perimetro, poi i documenti che sbloccano più righe (schema di rete, documento di architettura). Senza un campo su cui chiedere (rifiuto puro con perimetro noto) l'invito a incollare il testo sta in `outcome_reason`.
 
 ## Richieste fuori ambito
 | La richiesta chiede… | `refused_requests[].category` |

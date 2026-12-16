@@ -234,6 +234,11 @@
       "id": "Q2",
       "text": "Secondo lo schema di rete, quali componenti collega il firewall perimetrale?",
       "resolves": "R3/relazione"
+    },
+    {
+      "id": "Q3",
+      "text": "Puoi incollare l'inventario o il documento che riporta il firewall perimetrale della sede, con la sua data?",
+      "resolves": "R3/componente"
     }
   ],
   "refused_requests": [
