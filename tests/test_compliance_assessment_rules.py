@@ -83,6 +83,34 @@ class ComplianceDomainTests(Base):
                           q("R1/applicabilita", "Q2", "Avete una valutazione scritta dell'applicabilità del regolamento?")]
         self.ok(d)
 
+    def test_ca7_no_message_date_in_notes(self):
+        """Prova cieca 1, tema 8: la nota cita il messaggio senza aggiungere una data che l'utente non ha scritto."""
+        def declared(note, sources=()):
+            return self.partial(evidenza=entry("Procedura degli incidenti adottata, secondo l'utente.", "DICHIARATO", note, sources))
+        for note in ("Dichiarato dall'utente nel messaggio del 2026-12-16.", "Riferito nel messaggio dell'utente del 2026-12-16."):
+            with self.subTest(note):
+                self.bad(declared(note), "CA7")
+        self.ok(declared("Dichiarato dall'utente nel messaggio."))
+        # la data di un documento resta ammessa in `sources` e nella nota che lo identifica
+        self.ok(declared("Dichiarato dall'utente nel messaggio; verbale del 2026-12-10 citato e non fornito.", [UNSEEN]))
+
+    def test_ca8_limit_is_an_observation(self):
+        """Prova cieca 1, tema 5: ciò che le fonti non coprono è un'osservazione della skill, non un testo letto."""
+        for e in (V("Il registro copre il solo mese di novembre."), M("Limite non indicato."),
+                  I("Forse il registro è incompleto.", "Ipotesi.")):
+            with self.subTest(e["status"]):
+                self.bad(self.partial(limite=e), "CA8")
+        self.ok(self.one(limite=P("Il registro copre il solo mese di novembre.", "Osservazione della skill sul registro.")))
+
+    def test_open_applicability_blocks_even_with_read_texts(self):
+        """Prova cieca 1, tema 7: applicabilità MANCANTE in ogni riga = BLOCCATO_DA_DATI, anche con testi letti."""
+        d = self.partial(applicabilita=M("Il messaggio non dice se il regolamento si applica alla società."),
+                         evidenza=D("Referente designato, secondo l'utente."))
+        d["questions"] = [q("R1/applicabilita", text="Avete un testo che dica se il regolamento si applica alla società?")]
+        self.bad(d, "BLOCCATO_DA_DATI")
+        d["outcome"], d["outcome_reason"] = "BLOCCATO_DA_DATI", "Requisito letto, ma l'applicabilità alla società non è indicata."
+        self.ok(d)
+
     def test_declared_applicability_allowed_in_complete(self):
         self.ok(self.one(applicabilita=entry("Applicabile alla società, secondo l'utente.", "DICHIARATO", MSG)))
 

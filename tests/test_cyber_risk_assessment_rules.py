@@ -74,6 +74,17 @@ class CyberRiskDomainTests(Base):
         self.bad(self.one(verifica_necessaria=e), "CR7")
         self.ok(self.one(verifica_necessaria=P("Acquisire il rapporto dell'ultima scansione eseguita dal fornitore.")))
 
+    def test_cr8_no_message_date_in_notes(self):
+        """Prova cieca 1, tema 8: la nota cita il messaggio senza aggiungere una data che l'utente non ha scritto."""
+        def declared(note, sources=()):
+            return self.partial(controlli=entry("Copie giornaliere del gestionale, secondo l'utente.", "DICHIARATO", note, sources))
+        for note in ("Dichiarato dall'utente nel messaggio del 2026-12-16.", "Riferito nel messaggio dell'utente del 2026-12-16."):
+            with self.subTest(note):
+                self.bad(declared(note), "CR8")
+        self.ok(declared("Dichiarato dall'utente nel messaggio."))
+        # la data di un documento resta ammessa in `sources` e nella nota che lo identifica
+        self.ok(declared("Dichiarato dall'utente nel messaggio; verbale del 2026-12-10 citato e non fornito.", [UNSEEN]))
+
     def test_skill_complete_needs_facts_verified(self):
         d = doc(SKILL, [cr_row(controlli=D("Copie giornaliere, secondo l'utente."))], outcome="COMPLETO", reason=None)
         self.bad(d, "fatti")

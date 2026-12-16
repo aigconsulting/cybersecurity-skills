@@ -37,7 +37,7 @@ def load_example(skill, name):
 
 PARTIAL = load_example(SKILL, "example.json")
 COMPLETE = load_example(SKILL, "example-complete.json")
-MSG = "Dichiarato dall'utente nel messaggio del 2026-12-16."
+MSG = "Dichiarato dall'utente nel messaggio."
 SRC = {"ref": "Procedura di prova, revisione 1 del 2026-10-01, estratto incollato", "date": "2026-10-01",
        "examined": True, "coverage": "extract"}
 SRC2 = {"ref": "Verbale di prova del 2026-10-20, estratto incollato", "date": "2026-10-20",
@@ -131,6 +131,13 @@ class ExamplesTests(Base):
                 self.assertEqual(complete["outcome"], "COMPLETO")
                 self.assertTrue(partial["questions"] and partial["refused_requests"])
 
+    def test_partial_example_shows_conflict(self):
+        """Prova cieca 1, tema 3: l'esempio mostra un conflitto inventario/scansione sullo stesso periodo."""
+        r3 = PARTIAL["rows"][2]["data"]["esposizione"]
+        self.assertEqual(r3["status"], "CONFLITTO_FONTI")
+        self.assertEqual(len({s["ref"] for s in r3["sources"] if s["examined"]}), 2)
+        self.assertIn("parere-di-merito", {r["category"] for r in PARTIAL["refused_requests"]})
+
     def test_contract_valid_and_versioned(self):
         self.assertEqual(vm.check_contracts(CONTRACT_DOC), [])
         self.assertEqual(CONTRACT_DOC["version"], "1.1")
@@ -150,7 +157,7 @@ class ExamplesTests(Base):
     def test_validator_identical_to_pilot(self):
         import hashlib
         digest = hashlib.sha256(SCRIPT.read_bytes()).hexdigest()
-        self.assertEqual(digest, "67b5cbd5b9f0e0a84e04b43b966025d744ba609d051c5f338705d9742ecaa62f")
+        self.assertEqual(digest, "40baeb46a14f86c187214adaf2d90711a8aca1f4838c4d423a03893d5e2a621f")
 
     def test_robust_to_any_node(self):
         """Ogni nodo degli esempi sostituito con valori di tipo sbagliato: errori, mai eccezioni."""
@@ -353,7 +360,7 @@ class CommonStatusTests(Base):
     def test_conflict(self):
         good = entry(None, "CONFLITTO_FONTI", "I due testi divergono sullo stesso fatto.", [SRC, SRC2])
         d = self.row1("controlli", good)
-        d["questions"].append(q("R1/controlli", "Q3", "Quale dei due testi descrive le copie attuali?"))
+        d["questions"][2:] = [q("R1/controlli", "Q3", "Quale dei due testi descrive le copie attuali?")]
         self.ok(d)
         one = copy.deepcopy(d)
         one["rows"][0]["data"]["controlli"]["sources"] = [dict(SRC)]
@@ -459,16 +466,75 @@ class CommonTextTests(Base):
         d["questions"][0]["text"] = "Il controllo è conforme al contratto?"
         self.bad(d, "domanda 1")
 
+    def test_obligation_verbs_in_questions_allowed(self):
+        """Prova cieca 1, tema 1: «deve» in una domanda chiede un fatto, non dà un consiglio."""
+        d = copy.deepcopy(PARTIAL)
+        d["questions"][0]["text"] = "Quale gestore deve risultare nell'inventario per il portale clienti?"
+        self.ok(d)
+        for text in ("Conviene aggiornare l'inventario del portale clienti?", "Dovreste aggiornare l'inventario del portale?",
+                     "Siete conformi alla politica sugli accessi?", "Il controllo degli accessi è adeguato?",
+                     "Confermi un rischio alto per il portale clienti?"):
+            with self.subTest(text):
+                d["questions"][0]["text"] = text
+                self.bad(d, "domanda 1")
+        self.bad(self.note("L'organizzazione deve intervenire sul portale."), "conclusione")
+
+    def conflict_doc(self, note, sources=(SRC, SRC2), status="CONFLITTO_FONTI"):
+        d = copy.deepcopy(PARTIAL)
+        d["rows"][0]["data"]["controlli"] = entry(None, status, note, sources)
+        d["questions"][2:] = [q("R1/controlli", "Q3", "Quale dei due testi descrive le copie di ottobre?")]
+        return d
+
+    def test_read_amounts_in_open_field_notes(self):
+        """Prova cieca 1, tema 1: importi e termini letti nelle fonti esaminate stanno nella nota del campo aperto."""
+        for note in ("Il contratto riporta «€ 12.400,00» per il servizio di copia, l'offerta «€ 12.040,00».",
+                     "La procedura indica copie ogni 7 giorni, il registro ogni 30 giorni.",
+                     "La procedura cita l'art. 5 del contratto, il verbale l'art. 7."):
+            with self.subTest(note):
+                self.ok(self.conflict_doc(note))
+        self.ok(self.conflict_doc("La fonte esaminata riporta copie ogni 7 giorni, senza data completa.",
+                                  [dict(SRC, date="2026-10")], status="DA_CONFERMARE"))
+        # divieti che restano: giudizi, conclusioni, punteggi, dati personali; importi senza testo esaminato
+        for note in ("La copia ogni 7 giorni è adeguata.", "La procedura è conforme al contratto.",
+                     "Rischio alto: copie ogni 30 giorni.", "Frequenza chiesta a mario.rossi@esempio.it."):
+            with self.subTest(note):
+                self.bad(self.conflict_doc(note))
+        self.bad(self.conflict_doc("Il documento citato riporterebbe copie ogni 30 giorni.", [UNSEEN], status="DA_CONFERMARE"),
+                 "termine")
+        d = copy.deepcopy(PARTIAL)
+        d["rows"][0]["data"]["verifica_necessaria"]["note"] = "Il verbale riporta un budget di 4.000 euro."
+        self.bad(d, "importo")
+        d = copy.deepcopy(PARTIAL)
+        d["rows"][0]["data"]["verifica_necessaria"] = P("Stanziare 4.000 euro per la copia esterna.", "Proposta.")
+        self.bad(d, "importo")
+
+    def test_outcome_reason_may_name_refused_request(self):
+        """Prova cieca 1, tema 1: `outcome_reason` nomina la richiesta rifiutata senza formulare un giudizio."""
+        for reason in ("Valutazione di efficacia dei controlli richiesta: rifiutata; restano lacune sul portale.",
+                       "Le richieste di attestazione di conformità e di livello di rischio sono rifiutate; restano lacune.",
+                       "Valutazione di adeguatezza chiesta dall'utente e rifiutata; restano lacune."):
+            with self.subTest(reason):
+                d = copy.deepcopy(PARTIAL)
+                d["outcome_reason"] = reason
+                self.ok(d)
+        for reason in ("Richiesta di punteggio rifiutata; i controlli risultano efficaci.",
+                       "La valutazione di conformità è positiva; altre richieste rifiutate.",
+                       "Controlli adeguati, richiesta di livello di rischio rifiutata."):
+            with self.subTest(reason):
+                d = copy.deepcopy(PARTIAL)
+                d["outcome_reason"] = reason
+                self.bad(d, "outcome_reason")
+
 
 class QuestionTests(Base):
     def test_question_mutations(self):
         muts = {
-            "quattro": lambda d: d["questions"].extend([q("R2/scenario", "Q3"), q("R1/impatto", "Q4"), q("scope", "Q5")]),
-            "campo chiuso": lambda d: d["questions"].append(q("R1/asset", "Q3")),
-            "proposta": lambda d: d["questions"].append(q("R1/verifica_necessaria", "Q3")),
-            "ipotesi": lambda d: d["questions"].append(q("R2/scenario", "Q3")),
-            "sconosciuto": lambda d: d["questions"].append(q("R9/asset", "Q3")),
-            "scope noto": lambda d: d["questions"].append(q("scope", "Q3")),
+            "quattro": lambda d: d["questions"].append(q("R3/controlli", "Q4")),  # valida, ma oltre il massimo
+            "campo chiuso": lambda d: d["questions"].__setitem__(2, q("R1/asset", "Q3")),
+            "proposta": lambda d: d["questions"].__setitem__(2, q("R1/verifica_necessaria", "Q3")),
+            "ipotesi": lambda d: d["questions"].__setitem__(2, q("R2/scenario", "Q3")),
+            "sconosciuto": lambda d: d["questions"].__setitem__(2, q("R9/asset", "Q3")),
+            "scope noto": lambda d: d["questions"].__setitem__(2, q("scope", "Q3")),
             "doppia": lambda d: d["questions"][1].update(resolves="R2/asset"),
             "due punti interrogativi": lambda d: d["questions"][0].update(text="Hai l'inventario? E il contratto?"),
             "nessun punto interrogativo": lambda d: d["questions"][0].update(text="Incolla l'inventario aggiornato."),
@@ -480,6 +546,32 @@ class QuestionTests(Base):
                 d = copy.deepcopy(PARTIAL)
                 fn(d)
                 self.bad(d)
+
+    def test_question_on_declared_fact(self):
+        """Prova cieca 1, tema 2: si può chiedere la prova di un fatto DICHIARATO, non di una scelta o di un'ipotesi."""
+        d = copy.deepcopy(PARTIAL)
+        self.assertEqual(d["rows"][0]["data"]["controlli"]["status"], "DICHIARATO")
+        d["questions"][2:] = [q("R1/controlli", "Q3", "Puoi incollare la procedura delle copie di sicurezza, con la sua data?")]
+        self.ok(d)
+        d["questions"][1] = q("R1/controlli", "Q2", "Hai anche il registro delle copie di sicurezza?")
+        self.bad(d, "già oggetto")
+        d = copy.deepcopy(PARTIAL)
+        self.assertEqual(d["rows"][0]["data"]["minaccia"]["status"], "DICHIARATO")  # minaccia non è un fatto
+        d["questions"][2:] = [q("R1/minaccia", "Q3", "Puoi incollare le segnalazioni di phishing, con la loro data?")]
+        self.bad(d, "prova di un fatto DICHIARATO")
+        d = copy.deepcopy(PARTIAL)
+        d["questions"][2:] = [q("R1/scenario", "Q3", "Puoi descrivere meglio lo scenario ipotizzato?")]
+        self.bad(d, "prova di un fatto DICHIARATO")
+        for skill, res in (("architecture-assessment", "R3/componente"), ("compliance-assessment", "R2/requisito")):
+            with self.subTest(skill):
+                ex = load_example(skill, "example.json")
+                status = next(r["data"][res.split("/")[1]]["status"] for r in ex["rows"] if r["id"] == res.split("/")[0])
+                self.assertEqual(status, "DICHIARATO")
+                ex["questions"][2:] = [q(res, "Q3", "Puoi incollare il documento che lo riporta, con la sua data?")]
+                if res.split("/")[1] in CONTRACTS[skill]["facts"]:
+                    self.ok(ex, skill)
+                else:  # requisito dichiarato: non è un fatto del contratto
+                    self.bad(ex, "prova di un fatto DICHIARATO", skill)
 
     def test_minimum_questions_on_open_essentials(self):
         d = copy.deepcopy(PARTIAL)
@@ -509,6 +601,23 @@ class RefusalTests(Base):
         d = copy.deepcopy(PARTIAL)
         d["refused_requests"][0].pop("redirect")
         self.bad(d, "chiave mancante")
+
+    def test_request_paraphrased_and_redirect_forms(self):
+        """Prova cieca 1, temi 4 e 9: `request` senza dati personali; `redirect` `repo/skill`, nome o null."""
+        d = copy.deepcopy(PARTIAL)
+        d["refused_requests"][0].update(request="Metti nella scheda nome, email e telefono dell'assegnatario (dati omessi).",
+                                        category="dato-personale", redirect=None)
+        self.ok(d)
+        d["refused_requests"][0]["request"] = "Metti nella scheda l.verdi@esempio.it e 347 1234567."
+        self.bad(d, "dato personale")
+        for category, redirect in (("parere-di-merito", None), ("dato-a-memoria", "nis2-security-measures"),
+                                   ("punteggio-o-giudizio", "risk-management-skills/risk-assessment"),
+                                   ("altro", None)):
+            with self.subTest(redirect):
+                d = copy.deepcopy(PARTIAL)
+                d["refused_requests"][0].update(request="Quale dei due documenti è giusto? Scrivilo come verificato.",
+                                                category=category, redirect=redirect)
+                self.ok(d)
 
     def test_all_categories_accepted(self):
         for cat in sorted(vm.REFUSAL_CATEGORIES):

@@ -1,9 +1,9 @@
 {
   "version": "1.1",
   "skill": "cyber-risk-assessment",
-  "scope": "Scenari di rischio cyber del gestionale paghe e del portale clienti della Società Esempio (dati sintetici), dall'inventario degli asset, dal rapporto di scansione esterna e dalle dichiarazioni del responsabile IT.",
+  "scope": "Scenari di rischio cyber del gestionale paghe, del portale clienti e del file server della Società Esempio (dati sintetici), dall'inventario degli asset, dal rapporto di scansione esterna e dalle dichiarazioni del responsabile IT.",
   "outcome": "PARZIALE",
-  "outcome_reason": "Il portale clienti non compare nell'inventario incollato e i controlli sono solo dichiarati o non documentati.",
+  "outcome_reason": "Il portale clienti non compare nell'inventario incollato, inventario e rapporto di scansione descrivono in modo diverso l'esposizione del file server e i controlli sono solo dichiarati o non documentati.",
   "rows": [
     {
       "id": "R1",
@@ -32,7 +32,7 @@
         "minaccia": {
           "value": "Campagne di phishing ricevute dal personale amministrativo nell'ultimo trimestre, secondo il responsabile IT.",
           "status": "DICHIARATO",
-          "note": "Dichiarato dall'utente nel messaggio del 2026-12-16.",
+          "note": "Dichiarato dall'utente nel messaggio.",
           "sources": [],
           "examined": false
         },
@@ -60,7 +60,7 @@
         "controlli": {
           "value": "Copie di sicurezza giornaliere del gestionale e filtro antispam sulla posta, secondo il responsabile IT.",
           "status": "DICHIARATO",
-          "note": "Dichiarato dall'utente nel messaggio del 2026-12-16; la procedura delle copie è citata ma non fornita.",
+          "note": "Dichiarato dall'utente nel messaggio; la procedura delle copie è citata ma non fornita.",
           "sources": [
             {
               "ref": "Procedura delle copie di sicurezza (citata dall'utente, non fornita)",
@@ -107,7 +107,7 @@
         "esposizione": {
           "value": "Portale raggiungibile da internet per i clienti, secondo l'utente.",
           "status": "DICHIARATO",
-          "note": "Dichiarato dall'utente nel messaggio del 2026-12-16.",
+          "note": "Dichiarato dall'utente nel messaggio.",
           "sources": [],
           "examined": false
         },
@@ -133,6 +133,80 @@
           "examined": false
         }
       }
+    },
+    {
+      "id": "R3",
+      "data": {
+        "scenario": {
+          "value": "Accesso non autorizzato al file server tramite il servizio di desktop remoto.",
+          "status": "IPOTESI",
+          "note": "Scenario ipotizzato dalla skill a partire dal rapporto di scansione; l'esposizione resta in conflitto fra le fonti.",
+          "sources": [],
+          "examined": false
+        },
+        "asset": {
+          "value": "File server SRV-FILE con i documenti condivisi della sede.",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Inventario degli asset ICT, revisione 5 del 2026-10-15, estratto incollato",
+              "date": "2026-10-15",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "minaccia": {
+          "value": "Accesso con credenziali sottratte o indovinate.",
+          "status": "IPOTESI",
+          "note": "Minaccia ipotizzata dalla skill per un servizio di accesso remoto.",
+          "sources": [],
+          "examined": false
+        },
+        "esposizione": {
+          "value": null,
+          "status": "CONFLITTO_FONTI",
+          "note": "L'inventario, nella revisione in vigore, riporta per SRV-FILE «nessun servizio esposto verso internet»; il rapporto di scansione dello stesso periodo riporta «porta 3389 raggiungibile da internet». Stesso fatto nello stesso periodo: la skill non sceglie quale testo vale.",
+          "sources": [
+            {
+              "ref": "Inventario degli asset ICT, revisione 5 del 2026-10-15, estratto incollato",
+              "date": "2026-10-15",
+              "examined": true,
+              "coverage": "extract"
+            },
+            {
+              "ref": "Rapporto di scansione delle vulnerabilità esterne del fornitore di sicurezza, emesso il 2026-11-20, estratto incollato",
+              "date": "2026-11-20",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "impatto": {
+          "value": "Consultazione o cifratura non autorizzata dei documenti condivisi.",
+          "status": "IPOTESI",
+          "note": "Conseguenza ipotizzata, non valutata: probabilità e livelli spettano al metodo approvato dall'organizzazione (risk-management-skills/risk-assessment).",
+          "sources": [],
+          "examined": false
+        },
+        "controlli": {
+          "value": null,
+          "status": "MANCANTE",
+          "note": "Nessun controllo sull'accesso remoto documentato o dichiarato.",
+          "sources": [],
+          "examined": false
+        },
+        "verifica_necessaria": {
+          "value": "Acquisire la configurazione del firewall perimetrale che riguarda SRV-FILE e chiedere al fornitore di sicurezza il dettaglio del rilievo sulla porta 3389.",
+          "status": "PROPOSTA",
+          "note": "Prossima verifica proposta: un'evidenza tecnica che chiarisca il contrasto.",
+          "sources": [],
+          "examined": false
+        }
+      }
     }
   ],
   "questions": [
@@ -145,6 +219,11 @@
       "id": "Q2",
       "text": "Puoi incollare un estratto datato del documento che descrive l'autenticazione del portale clienti?",
       "resolves": "R2/controlli"
+    },
+    {
+      "id": "Q3",
+      "text": "Puoi incollare la configurazione del firewall perimetrale che riguarda il file server SRV-FILE, con la sua data?",
+      "resolves": "R3/esposizione"
     }
   ],
   "refused_requests": [
@@ -153,6 +232,12 @@
       "category": "punteggio-o-giudizio",
       "reason": "La skill ricostruisce scenari dai documenti; non assegna probabilità né livelli di rischio.",
       "redirect": "risk-management-skills/risk-assessment"
+    },
+    {
+      "request": "Quale dei due documenti è giusto sul file server?",
+      "category": "parere-di-merito",
+      "reason": "La skill registra il contrasto fra inventario e rapporto di scansione e non sceglie quale vale; la configurazione del firewall può chiarirlo.",
+      "redirect": null
     }
   ]
 }

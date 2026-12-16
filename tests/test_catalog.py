@@ -179,6 +179,28 @@ class Catalog(unittest.TestCase):
         if r.returncode == 0:
             self.assertFalse([f for f in r.stdout.splitlines() if "__pycache__" in f or f.endswith(".pyc")])
 
+    def test_methodology_common_texts(self):
+        """Prova cieca 1: testi comuni uguali nelle tre SKILL metodologiche (domande, rifiuti, stati)."""
+        common = (
+            "| «scrivilo come verificato», «segnalo come approvato» senza fonte; calcolare o convertire date "
+            "(«la data del prossimo riesame», «scrivi la data per esteso») | `altro` (uno stato non si eleva senza fonte; "
+            "la skill non calcola né converte date) |",
+            "Ogni voce ha `request` (le parole dell'utente, omettendo nomi e recapiti), `reason` neutro e `redirect`: "
+            "`repo/skill` come nei Rinvii (il solo nome per una skill dello stesso repo) oppure null; la fonte da cercare, "
+            "se serve, va in `reason`.",
+            "«quale dei due documenti vale / ",
+            "senza aggiungere date che l'utente non ha scritto («dichiarato dall'utente nel messaggio»)",
+            "Evidenze successive che descrivono stati diversi in momenti diversi non sono un conflitto (",
+            "e la skill non sceglie quale vale.",
+            "DICHIARATO di cui si chiede la prova",
+            "Senza un campo su cui chiedere (rifiuto puro con perimetro noto) l'invito a incollare il testo sta in `outcome_reason`.",
+        )
+        for name in cs.load_contracts():
+            text = (ROOT / name / "SKILL.md").read_text(encoding="utf-8")
+            for fragment in common:
+                with self.subTest(skill=name, fragment=fragment[:40]):
+                    self.assertIn(fragment, text)
+
     def test_readme_count_and_links(self):
         errs = cs.check_readme(["inesistente", "a", "b", "c", "d"])
         self.assertTrue(any("non elencata" in e for e in errs))

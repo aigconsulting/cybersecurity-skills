@@ -141,17 +141,10 @@
         },
         "limite": {
           "value": "L'estratto del registro copre il solo mese di novembre.",
-          "status": "VERIFICATO",
-          "note": null,
-          "sources": [
-            {
-              "ref": "Registro degli accessi amministrativi, esportazione di novembre 2026 chiusa il 2026-11-30, estratto incollato",
-              "date": "2026-11-30",
-              "examined": true,
-              "coverage": "extract"
-            }
-          ],
-          "examined": true
+          "status": "PROPOSTA",
+          "note": "Osservazione della skill sul periodo coperto dal registro esaminato.",
+          "sources": [],
+          "examined": false
         },
         "verifica_necessaria": {
           "value": null,
