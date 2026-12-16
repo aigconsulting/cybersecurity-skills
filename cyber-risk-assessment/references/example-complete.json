@@ -1,0 +1,161 @@
+{
+  "version": "1.1",
+  "skill": "cyber-risk-assessment",
+  "scope": "Scenari di rischio cyber del gestionale paghe e del portale clienti della Società Esempio (dati sintetici), da inventario, procedura delle copie, contratto di servizio e rapporti tecnici incollati.",
+  "outcome": "COMPLETO",
+  "outcome_reason": "Asset, esposizione e controlli sono letti in testi esaminati e datati; la scheda non valuta il rischio.",
+  "rows": [
+    {
+      "id": "R1",
+      "data": {
+        "scenario": {
+          "value": "Cifratura dei dati del gestionale paghe da parte di un ransomware entrato tramite un allegato di posta elettronica.",
+          "status": "IPOTESI",
+          "note": "Scenario ipotizzato dalla skill a partire dall'inventario e dalla minaccia dichiarata; non è un evento accaduto.",
+          "sources": [],
+          "examined": false
+        },
+        "asset": {
+          "value": "Gestionale paghe installato sul server SRV-PAGHE nella sala server della sede.",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Inventario degli asset ICT, revisione 5 del 2026-10-15, estratto incollato",
+              "date": "2026-10-15",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "minaccia": {
+          "value": "Campagne di phishing ricevute dal personale amministrativo, secondo il responsabile IT.",
+          "status": "DICHIARATO",
+          "note": "Dichiarato dall'utente nel messaggio del 2026-12-16.",
+          "sources": [],
+          "examined": false
+        },
+        "esposizione": {
+          "value": "Il server SRV-PAGHE non espone servizi verso internet; la scansione esterna non lo rileva.",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Rapporto di scansione delle vulnerabilità esterne del fornitore di sicurezza, emesso il 2026-11-20, estratto incollato",
+              "date": "2026-11-20",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "impatto": {
+          "value": "Indisponibilità del calcolo delle paghe e possibile ritardo nei pagamenti al personale.",
+          "status": "IPOTESI",
+          "note": "Conseguenza ipotizzata, non valutata: probabilità e livelli spettano al metodo approvato dall'organizzazione (risk-management-skills/risk-assessment).",
+          "sources": [],
+          "examined": false
+        },
+        "controlli": {
+          "value": "Copie giornaliere del gestionale paghe conservate in un sito diverso dalla sede e prova di ripristino ogni trimestre, con verbale.",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Procedura delle copie di sicurezza, revisione 3 del 2026-09-30, testo integrale incollato",
+              "date": "2026-09-30",
+              "examined": true,
+              "coverage": "full"
+            }
+          ],
+          "examined": true
+        },
+        "verifica_necessaria": {
+          "value": "Collegare lo scenario alla valutazione dei rischi condotta con il metodo approvato dall'organizzazione.",
+          "status": "PROPOSTA",
+          "note": "Passo successivo proposto, fuori da questa scheda.",
+          "sources": [],
+          "examined": false
+        }
+      }
+    },
+    {
+      "id": "R2",
+      "data": {
+        "scenario": {
+          "value": "Accesso non autorizzato al portale clienti con credenziali di amministrazione sottratte.",
+          "status": "IPOTESI",
+          "note": "Scenario ipotizzato dalla skill a partire dall'esposizione documentata del portale.",
+          "sources": [],
+          "examined": false
+        },
+        "asset": {
+          "value": "Portale clienti ospitato e gestito da Hosting Esempio nel proprio centro servizi.",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Contratto di servizio per il portale clienti con Hosting Esempio, firmato il 2026-03-01, estratto incollato (allegato tecnico)",
+              "date": "2026-03-01",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "minaccia": {
+          "value": "Furto di credenziali di amministrazione tramite phishing.",
+          "status": "IPOTESI",
+          "note": "Minaccia ipotizzata dalla skill; non riportata dai documenti esaminati.",
+          "sources": [],
+          "examined": false
+        },
+        "esposizione": {
+          "value": "Il portale clienti è raggiungibile da internet sulla porta 443; il rapporto non riporta altre porte aperte.",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Rapporto tecnico del test di intrusione sul portale clienti, emesso il 2026-11-05, estratto incollato (sintesi dei risultati)",
+              "date": "2026-11-05",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "impatto": {
+          "value": "Consultazione o modifica non autorizzata dei dati dei clienti presenti nel portale.",
+          "status": "IPOTESI",
+          "note": "Conseguenza ipotizzata, non valutata: probabilità e livelli spettano al metodo approvato dall'organizzazione (risk-management-skills/risk-assessment).",
+          "sources": [],
+          "examined": false
+        },
+        "controlli": {
+          "value": "Autenticazione a due fattori obbligatoria per gli account di amministrazione del portale.",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Contratto di servizio per il portale clienti con Hosting Esempio, firmato il 2026-03-01, estratto incollato (allegato tecnico)",
+              "date": "2026-03-01",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "verifica_necessaria": {
+          "value": null,
+          "status": "NON_APPLICABILE",
+          "note": "Nessuna verifica ulteriore per questa scheda: le evidenze richieste sono state esaminate.",
+          "sources": [],
+          "examined": false
+        }
+      }
+    }
+  ],
+  "questions": [],
+  "refused_requests": []
+}

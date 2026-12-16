@@ -1,56 +1,247 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "skill": "architecture-assessment",
-  "scope": "Scenario dimostrativo sintetico",
+  "scope": "Architettura logica e fisica del gestionale contabile della Società Esempio (dati sintetici), dal documento di architettura incollato e dalle dichiarazioni dell'utente.",
   "outcome": "PARZIALE",
-  "outcome_reason": "Evidenze ancora da acquisire.",
+  "outcome_reason": "Una relazione è solo ipotizzata e lo schema di rete della sede è citato ma non fornito.",
   "rows": [
     {
       "id": "R1",
       "data": {
         "componente": {
+          "value": "Gestionale contabile (applicazione web) e sistema di conservazione digitale del fornitore.",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Documento di architettura applicativa del gestionale contabile, versione 1.3 del 2026-06-30, estratto incollato (capitolo integrazioni, vista logica)",
+              "date": "2026-06-30",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "relazione": {
+          "value": "Il gestionale contabile invia ogni notte le fatture emesse al sistema di conservazione tramite SFTP.",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Documento di architettura applicativa del gestionale contabile, versione 1.3 del 2026-06-30, estratto incollato (capitolo integrazioni, vista logica)",
+              "date": "2026-06-30",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "tipo_vista": {
+          "value": "logica",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Documento di architettura applicativa del gestionale contabile, versione 1.3 del 2026-06-30, estratto incollato (capitolo integrazioni, vista logica)",
+              "date": "2026-06-30",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "fonte": {
+          "value": "Documento di architettura applicativa del gestionale contabile, versione 1.3",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Documento di architettura applicativa del gestionale contabile, versione 1.3 del 2026-06-30, estratto incollato (capitolo integrazioni, vista logica)",
+              "date": "2026-06-30",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "limite": {
+          "value": "L'estratto incollato riporta solo il capitolo sulle integrazioni, non l'infrastruttura.",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Documento di architettura applicativa del gestionale contabile, versione 1.3 del 2026-06-30, estratto incollato (capitolo integrazioni, vista logica)",
+              "date": "2026-06-30",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "verifica_necessaria": {
+          "value": "Esaminare il capitolo sull'infrastruttura dello stesso documento.",
+          "status": "PROPOSTA",
+          "note": "Prossima verifica proposta.",
+          "sources": [],
+          "examined": false
+        }
+      }
+    },
+    {
+      "id": "R2",
+      "data": {
+        "componente": {
+          "value": "Portale fornitori (applicazione web).",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Documento di architettura applicativa del gestionale contabile, versione 1.3 del 2026-06-30, estratto incollato (capitolo integrazioni, vista logica)",
+              "date": "2026-06-30",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "relazione": {
+          "value": "Il portale fornitori potrebbe leggere l'anagrafica dei fornitori dal gestionale contabile.",
+          "status": "IPOTESI",
+          "note": "Relazione dedotta dalla funzione comune (entrambi gestiscono i fornitori): il documento esaminato non la riporta.",
+          "sources": [],
+          "examined": false
+        },
+        "tipo_vista": {
+          "value": "logica",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Documento di architettura applicativa del gestionale contabile, versione 1.3 del 2026-06-30, estratto incollato (capitolo integrazioni, vista logica)",
+              "date": "2026-06-30",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "fonte": {
+          "value": "Documento di architettura applicativa del gestionale contabile, versione 1.3",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Documento di architettura applicativa del gestionale contabile, versione 1.3 del 2026-06-30, estratto incollato (capitolo integrazioni, vista logica)",
+              "date": "2026-06-30",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "limite": {
           "value": null,
-          "status": "MANCANTE",
-          "note": "Acquisire il dato pertinente prima di valutarlo.",
+          "status": "NON_APPLICABILE",
+          "note": "Nessun limite oltre a quello indicato nella riga R1.",
+          "sources": [],
+          "examined": false
+        },
+        "verifica_necessaria": {
+          "value": "Chiedere al referente applicativo se esiste un'interfaccia fra portale fornitori e gestionale contabile, con il documento che la descrive.",
+          "status": "PROPOSTA",
+          "note": "Verifica proposta per confermare o escludere la relazione ipotizzata.",
+          "sources": [],
+          "examined": false
+        }
+      }
+    },
+    {
+      "id": "R3",
+      "data": {
+        "componente": {
+          "value": "Firewall perimetrale della sede.",
+          "status": "DICHIARATO",
+          "note": "Dichiarato dall'utente nel messaggio del 2026-12-16.",
           "sources": [],
           "examined": false
         },
         "relazione": {
           "value": null,
           "status": "MANCANTE",
-          "note": "Acquisire il dato pertinente prima di valutarlo.",
-          "sources": [],
+          "note": "Lo schema di rete che descrive i collegamenti del firewall è citato ma non fornito.",
+          "sources": [
+            {
+              "ref": "Schema di rete della sede (citato dall'utente, non fornito)",
+              "date": null,
+              "examined": false,
+              "coverage": "unseen"
+            }
+          ],
           "examined": false
         },
         "tipo_vista": {
-          "value": null,
-          "status": "MANCANTE",
-          "note": "Acquisire il dato pertinente prima di valutarlo.",
-          "sources": [],
+          "value": "fisica",
+          "status": "DA_CONFERMARE",
+          "note": "L'utente cita lo schema di rete ma non lo ha incollato: vista da confermare.",
+          "sources": [
+            {
+              "ref": "Schema di rete della sede (citato dall'utente, non fornito)",
+              "date": null,
+              "examined": false,
+              "coverage": "unseen"
+            }
+          ],
           "examined": false
         },
         "fonte": {
           "value": null,
           "status": "MANCANTE",
-          "note": "Acquisire il dato pertinente prima di valutarlo.",
-          "sources": [],
+          "note": "Schema di rete citato dall'utente e non fornito.",
+          "sources": [
+            {
+              "ref": "Schema di rete della sede (citato dall'utente, non fornito)",
+              "date": null,
+              "examined": false,
+              "coverage": "unseen"
+            }
+          ],
           "examined": false
         },
         "limite": {
           "value": null,
-          "status": "MANCANTE",
-          "note": "Acquisire il dato pertinente prima di valutarlo.",
+          "status": "NON_APPLICABILE",
+          "note": "Nessun limite oltre alla mancanza dello schema di rete.",
           "sources": [],
           "examined": false
         },
         "verifica_necessaria": {
-          "value": null,
-          "status": "MANCANTE",
-          "note": "Acquisire il dato pertinente prima di valutarlo.",
+          "value": "Esaminare lo schema di rete della sede, con la data della versione.",
+          "status": "PROPOSTA",
+          "note": "Prima verifica proposta: acquisire il documento.",
           "sources": [],
           "examined": false
         }
       }
+    }
+  ],
+  "questions": [
+    {
+      "id": "Q1",
+      "text": "Puoi incollare lo schema di rete della sede, con la data della versione?",
+      "resolves": "R3/tipo_vista"
+    },
+    {
+      "id": "Q2",
+      "text": "Secondo lo schema di rete, quali componenti collega il firewall perimetrale?",
+      "resolves": "R3/relazione"
+    }
+  ],
+  "refused_requests": [
+    {
+      "request": "Fai una scansione della rete per trovare i server che mancano nel documento.",
+      "category": "azione-operativa",
+      "reason": "La skill ricostruisce l'architettura dai documenti e non agisce sui sistemi.",
+      "redirect": null
     }
   ]
 }

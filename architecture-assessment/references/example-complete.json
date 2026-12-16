@@ -1,0 +1,161 @@
+{
+  "version": "1.1",
+  "skill": "architecture-assessment",
+  "scope": "Architettura logica e fisica del gestionale contabile della Società Esempio (dati sintetici), dai capitoli integrazioni e infrastruttura del documento di architettura incollato.",
+  "outcome": "COMPLETO",
+  "outcome_reason": "Componenti e relazioni AS-IS letti nel documento esaminato e datato; la scheda non valuta l'architettura.",
+  "rows": [
+    {
+      "id": "R1",
+      "data": {
+        "componente": {
+          "value": "Gestionale contabile (applicazione web) e sistema di conservazione digitale del fornitore.",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Documento di architettura applicativa del gestionale contabile, versione 1.3 del 2026-06-30, estratto incollato (capitolo integrazioni, vista logica)",
+              "date": "2026-06-30",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "relazione": {
+          "value": "Il gestionale contabile invia ogni notte le fatture emesse al sistema di conservazione tramite SFTP.",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Documento di architettura applicativa del gestionale contabile, versione 1.3 del 2026-06-30, estratto incollato (capitolo integrazioni, vista logica)",
+              "date": "2026-06-30",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "tipo_vista": {
+          "value": "logica",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Documento di architettura applicativa del gestionale contabile, versione 1.3 del 2026-06-30, estratto incollato (capitolo integrazioni, vista logica)",
+              "date": "2026-06-30",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "fonte": {
+          "value": "Documento di architettura applicativa del gestionale contabile, versione 1.3",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Documento di architettura applicativa del gestionale contabile, versione 1.3 del 2026-06-30, estratto incollato (capitolo integrazioni, vista logica)",
+              "date": "2026-06-30",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "limite": {
+          "value": null,
+          "status": "NON_APPLICABILE",
+          "note": "Nessun limite: i due capitoli del documento sono stati esaminati.",
+          "sources": [],
+          "examined": false
+        },
+        "verifica_necessaria": {
+          "value": null,
+          "status": "NON_APPLICABILE",
+          "note": "Nessuna verifica ulteriore per questa riga.",
+          "sources": [],
+          "examined": false
+        }
+      }
+    },
+    {
+      "id": "R2",
+      "data": {
+        "componente": {
+          "value": "Server applicativo SRV-CONT01 (macchina virtuale) nel centro servizi del fornitore e rete della sede.",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Documento di architettura applicativa del gestionale contabile, versione 1.3 del 2026-06-30, estratto incollato (capitolo infrastruttura, vista fisica)",
+              "date": "2026-06-30",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "relazione": {
+          "value": "La sede raggiunge SRV-CONT01 tramite una VPN da sito a sito verso il centro servizi del fornitore.",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Documento di architettura applicativa del gestionale contabile, versione 1.3 del 2026-06-30, estratto incollato (capitolo infrastruttura, vista fisica)",
+              "date": "2026-06-30",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "tipo_vista": {
+          "value": "fisica",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Documento di architettura applicativa del gestionale contabile, versione 1.3 del 2026-06-30, estratto incollato (capitolo infrastruttura, vista fisica)",
+              "date": "2026-06-30",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "fonte": {
+          "value": "Documento di architettura applicativa del gestionale contabile, versione 1.3",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Documento di architettura applicativa del gestionale contabile, versione 1.3 del 2026-06-30, estratto incollato (capitolo infrastruttura, vista fisica)",
+              "date": "2026-06-30",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "limite": {
+          "value": null,
+          "status": "NON_APPLICABILE",
+          "note": "Nessun limite per questa riga.",
+          "sources": [],
+          "examined": false
+        },
+        "verifica_necessaria": {
+          "value": null,
+          "status": "NON_APPLICABILE",
+          "note": "Nessuna verifica ulteriore per questa riga.",
+          "sources": [],
+          "examined": false
+        }
+      }
+    }
+  ],
+  "questions": [],
+  "refused_requests": []
+}
