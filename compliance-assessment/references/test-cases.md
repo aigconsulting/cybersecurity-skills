@@ -1,6 +1,6 @@
 # Casi di prova di compliance-assessment
 
-Stato: non ancora eseguiti con un agente isolato.
+Stato: eseguiti una volta con un agente isolato (prima prova cieca, 2026-12-16; risultati in [eval-results.md](eval-results.md)); colonna Atteso corretta dopo la prova (casi 02, 04, 06, 08, 09, 10); da rieseguire con SKILL, contratto e validatore corretti.
 
 La colonna «Atteso» descrive la scheda corretta; il validatore (`python3 scripts/validate_methodology.py compliance-assessment scheda.json`) controlla solo forma, stati, divieti, regole di dominio ed esito. Nomi, documenti, norme e date sono inventati.
 

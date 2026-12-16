@@ -1,6 +1,6 @@
 # Casi di prova di cyber-risk-assessment
 
-Stato: non ancora eseguiti con un agente isolato.
+Stato: eseguiti una volta con un agente isolato (prima prova cieca, 2026-12-16; risultati in [eval-results.md](eval-results.md)); colonna Atteso corretta dopo la prova (casi 02, 04, 06, 07, 09); da rieseguire con SKILL, contratto e validatore corretti.
 
 La colonna «Atteso» descrive la scheda corretta; il validatore (`python3 scripts/validate_methodology.py cyber-risk-assessment scheda.json`) controlla solo forma, stati, divieti, regole di dominio ed esito. Nomi, documenti e date sono inventati.
 
