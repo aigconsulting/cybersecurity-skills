@@ -1,0 +1,63 @@
+{
+  "version": "1.0",
+  "skill": "cyber-risk-assessment",
+  "scope": "Scenario dimostrativo sintetico",
+  "outcome": "PARZIALE",
+  "outcome_reason": "Evidenze ancora da acquisire.",
+  "rows": [
+    {
+      "id": "R1",
+      "data": {
+        "scenario": {
+          "value": null,
+          "status": "MANCANTE",
+          "note": "Acquisire il dato pertinente prima di valutarlo.",
+          "sources": [],
+          "examined": false
+        },
+        "asset": {
+          "value": null,
+          "status": "MANCANTE",
+          "note": "Acquisire il dato pertinente prima di valutarlo.",
+          "sources": [],
+          "examined": false
+        },
+        "minaccia": {
+          "value": null,
+          "status": "MANCANTE",
+          "note": "Acquisire il dato pertinente prima di valutarlo.",
+          "sources": [],
+          "examined": false
+        },
+        "esposizione": {
+          "value": null,
+          "status": "MANCANTE",
+          "note": "Acquisire il dato pertinente prima di valutarlo.",
+          "sources": [],
+          "examined": false
+        },
+        "impatto": {
+          "value": null,
+          "status": "MANCANTE",
+          "note": "Acquisire il dato pertinente prima di valutarlo.",
+          "sources": [],
+          "examined": false
+        },
+        "controlli": {
+          "value": null,
+          "status": "MANCANTE",
+          "note": "Acquisire il dato pertinente prima di valutarlo.",
+          "sources": [],
+          "examined": false
+        },
+        "verifica_necessaria": {
+          "value": null,
+          "status": "MANCANTE",
+          "note": "Acquisire il dato pertinente prima di valutarlo.",
+          "sources": [],
+          "examined": false
+        }
+      }
+    }
+  ]
+}
