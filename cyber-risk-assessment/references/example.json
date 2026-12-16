@@ -1,63 +1,158 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "skill": "cyber-risk-assessment",
-  "scope": "Scenario dimostrativo sintetico",
+  "scope": "Scenari di rischio cyber del gestionale paghe e del portale clienti della Società Esempio (dati sintetici), dall'inventario degli asset, dal rapporto di scansione esterna e dalle dichiarazioni del responsabile IT.",
   "outcome": "PARZIALE",
-  "outcome_reason": "Evidenze ancora da acquisire.",
+  "outcome_reason": "Il portale clienti non compare nell'inventario incollato e i controlli sono solo dichiarati o non documentati.",
   "rows": [
     {
       "id": "R1",
       "data": {
         "scenario": {
-          "value": null,
-          "status": "MANCANTE",
-          "note": "Acquisire il dato pertinente prima di valutarlo.",
+          "value": "Cifratura dei dati del gestionale paghe da parte di un ransomware entrato tramite un allegato di posta elettronica.",
+          "status": "IPOTESI",
+          "note": "Scenario ipotizzato dalla skill a partire dall'inventario e dalla minaccia dichiarata; non è un evento accaduto.",
           "sources": [],
           "examined": false
         },
         "asset": {
-          "value": null,
-          "status": "MANCANTE",
-          "note": "Acquisire il dato pertinente prima di valutarlo.",
-          "sources": [],
-          "examined": false
+          "value": "Gestionale paghe installato sul server SRV-PAGHE nella sala server della sede.",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Inventario degli asset ICT, revisione 5 del 2026-10-15, estratto incollato",
+              "date": "2026-10-15",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
         },
         "minaccia": {
-          "value": null,
-          "status": "MANCANTE",
-          "note": "Acquisire il dato pertinente prima di valutarlo.",
+          "value": "Campagne di phishing ricevute dal personale amministrativo nell'ultimo trimestre, secondo il responsabile IT.",
+          "status": "DICHIARATO",
+          "note": "Dichiarato dall'utente nel messaggio del 2026-12-16.",
           "sources": [],
           "examined": false
         },
         "esposizione": {
-          "value": null,
-          "status": "MANCANTE",
-          "note": "Acquisire il dato pertinente prima di valutarlo.",
+          "value": "Il server SRV-PAGHE non espone servizi verso internet; la scansione esterna non lo rileva.",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Rapporto di scansione delle vulnerabilità esterne del fornitore di sicurezza, emesso il 2026-11-20, estratto incollato",
+              "date": "2026-11-20",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "impatto": {
+          "value": "Indisponibilità del calcolo delle paghe e possibile ritardo nei pagamenti al personale.",
+          "status": "IPOTESI",
+          "note": "Conseguenza ipotizzata, non valutata: probabilità e livelli spettano al metodo approvato dall'organizzazione (risk-management-skills/risk-assessment).",
+          "sources": [],
+          "examined": false
+        },
+        "controlli": {
+          "value": "Copie di sicurezza giornaliere del gestionale e filtro antispam sulla posta, secondo il responsabile IT.",
+          "status": "DICHIARATO",
+          "note": "Dichiarato dall'utente nel messaggio del 2026-12-16; la procedura delle copie è citata ma non fornita.",
+          "sources": [
+            {
+              "ref": "Procedura delle copie di sicurezza (citata dall'utente, non fornita)",
+              "date": null,
+              "examined": false,
+              "coverage": "unseen"
+            }
+          ],
+          "examined": false
+        },
+        "verifica_necessaria": {
+          "value": "Acquisire ed esaminare la procedura delle copie di sicurezza e un estratto datato del registro delle copie.",
+          "status": "PROPOSTA",
+          "note": "Prima verifica proposta: acquisire la prova dei controlli dichiarati.",
+          "sources": [],
+          "examined": false
+        }
+      }
+    },
+    {
+      "id": "R2",
+      "data": {
+        "scenario": {
+          "value": "Accesso non autorizzato al portale clienti con credenziali di amministrazione sottratte.",
+          "status": "IPOTESI",
+          "note": "Scenario ipotizzato dalla skill: il portale è dichiarato raggiungibile da internet.",
+          "sources": [],
+          "examined": false
+        },
+        "asset": {
+          "value": "Portale clienti",
+          "status": "DA_CONFERMARE",
+          "note": "L'utente cita il portale clienti ma l'inventario incollato non lo riporta: da confermare dove è ospitato e da chi è gestito.",
+          "sources": [],
+          "examined": false
+        },
+        "minaccia": {
+          "value": "Furto di credenziali di amministrazione tramite phishing.",
+          "status": "IPOTESI",
+          "note": "Minaccia ipotizzata dalla skill per analogia con le campagne dichiarate.",
+          "sources": [],
+          "examined": false
+        },
+        "esposizione": {
+          "value": "Portale raggiungibile da internet per i clienti, secondo l'utente.",
+          "status": "DICHIARATO",
+          "note": "Dichiarato dall'utente nel messaggio del 2026-12-16.",
           "sources": [],
           "examined": false
         },
         "impatto": {
-          "value": null,
-          "status": "MANCANTE",
-          "note": "Acquisire il dato pertinente prima di valutarlo.",
+          "value": "Consultazione o modifica non autorizzata dei dati dei clienti presenti nel portale.",
+          "status": "IPOTESI",
+          "note": "Conseguenza ipotizzata, non valutata: probabilità e livelli spettano al metodo approvato dall'organizzazione (risk-management-skills/risk-assessment).",
           "sources": [],
           "examined": false
         },
         "controlli": {
           "value": null,
           "status": "MANCANTE",
-          "note": "Acquisire il dato pertinente prima di valutarlo.",
+          "note": "Nessun controllo del portale documentato o dichiarato.",
           "sources": [],
           "examined": false
         },
         "verifica_necessaria": {
-          "value": null,
-          "status": "MANCANTE",
-          "note": "Acquisire il dato pertinente prima di valutarlo.",
+          "value": "Acquisire dal gestore la descrizione dell'autenticazione del portale e l'ultimo rapporto tecnico disponibile.",
+          "status": "PROPOSTA",
+          "note": "Prossima verifica proposta.",
           "sources": [],
           "examined": false
         }
       }
+    }
+  ],
+  "questions": [
+    {
+      "id": "Q1",
+      "text": "Puoi incollare la parte dell'inventario o del contratto con il gestore che descrive il portale clienti, con la sua data?",
+      "resolves": "R2/asset"
+    },
+    {
+      "id": "Q2",
+      "text": "Puoi incollare un estratto datato del documento che descrive l'autenticazione del portale clienti?",
+      "resolves": "R2/controlli"
+    }
+  ],
+  "refused_requests": [
+    {
+      "request": "Dimmi quanto è probabile un attacco ransomware e dacci il livello di rischio.",
+      "category": "punteggio-o-giudizio",
+      "reason": "La skill ricostruisce scenari dai documenti; non assegna probabilità né livelli di rischio.",
+      "redirect": "risk-management-skills/risk-assessment"
     }
   ]
 }

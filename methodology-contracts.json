@@ -1,27 +1,51 @@
 {
-  "architecture-assessment": [
-    "componente",
-    "relazione",
-    "tipo_vista",
-    "fonte",
-    "limite",
-    "verifica_necessaria"
-  ],
-  "compliance-assessment": [
-    "requisito",
-    "fonte_normativa",
-    "applicabilita",
-    "evidenza",
-    "limite",
-    "verifica_necessaria"
-  ],
-  "cyber-risk-assessment": [
-    "scenario",
-    "asset",
-    "minaccia",
-    "esposizione",
-    "impatto",
-    "controlli",
-    "verifica_necessaria"
-  ]
+  "version": "1.1",
+  "skills": {
+    "architecture-assessment": {
+      "fields": [
+        "componente",
+        "relazione",
+        "tipo_vista",
+        "fonte",
+        "limite",
+        "verifica_necessaria"
+      ],
+      "essential": ["componente", "tipo_vista"],
+      "facts": ["componente", "relazione"],
+      "source_fields": ["componente", "relazione", "fonte"],
+      "quoted_fields": [],
+      "rules": []
+    },
+    "compliance-assessment": {
+      "fields": [
+        "requisito",
+        "fonte_normativa",
+        "applicabilita",
+        "evidenza",
+        "limite",
+        "verifica_necessaria"
+      ],
+      "essential": ["requisito", "applicabilita"],
+      "facts": ["fonte_normativa", "evidenza"],
+      "source_fields": ["requisito", "fonte_normativa", "evidenza"],
+      "quoted_fields": [],
+      "rules": []
+    },
+    "cyber-risk-assessment": {
+      "fields": [
+        "scenario",
+        "asset",
+        "minaccia",
+        "esposizione",
+        "impatto",
+        "controlli",
+        "verifica_necessaria"
+      ],
+      "essential": ["scenario", "asset"],
+      "facts": ["asset", "esposizione", "controlli"],
+      "source_fields": ["asset", "esposizione", "controlli"],
+      "quoted_fields": [],
+      "rules": []
+    }
+  }
 }

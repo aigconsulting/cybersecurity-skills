@@ -1,56 +1,171 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "skill": "compliance-assessment",
-  "scope": "Scenario dimostrativo sintetico",
+  "scope": "Requisiti di gestione degli incidenti e di formazione del personale per la Società Esempio (dati sintetici), dai testi incollati e dalle dichiarazioni dell'utente.",
   "outcome": "PARZIALE",
-  "outcome_reason": "Evidenze ancora da acquisire.",
+  "outcome_reason": "La clausola contrattuale sulla formazione è citata ma non fornita e manca l'evidenza della formazione.",
   "rows": [
     {
       "id": "R1",
       "data": {
         "requisito": {
+          "value": "Il soggetto adotta e documenta una procedura per rilevare, registrare e chiudere gli incidenti di sicurezza.",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Regolamento di esempio sulla sicurezza dei servizi digitali (testo sintetico), testo vigente pubblicato il 2026-05-10, estratto incollato dell'articolo 3",
+              "date": "2026-05-10",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "fonte_normativa": {
+          "value": "Regolamento di esempio sulla sicurezza dei servizi digitali, articolo 3, comma 2",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Regolamento di esempio sulla sicurezza dei servizi digitali (testo sintetico), testo vigente pubblicato il 2026-05-10, estratto incollato dell'articolo 3",
+              "date": "2026-05-10",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "applicabilita": {
+          "value": "Il requisito si applica alla Società Esempio, secondo la valutazione del consulente legale riferita dall'utente.",
+          "status": "DICHIARATO",
+          "note": "Dichiarato dall'utente nel messaggio del 2026-12-16; la valutazione del consulente è citata e non fornita.",
+          "sources": [
+            {
+              "ref": "Valutazione scritta del consulente legale (citata dall'utente, non fornita)",
+              "date": null,
+              "examined": false,
+              "coverage": "unseen"
+            }
+          ],
+          "examined": false
+        },
+        "evidenza": {
+          "value": "La procedura descrive le fasi di rilevazione, registrazione, contenimento e chiusura degli incidenti.",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Procedura di gestione degli incidenti, revisione 2 del 2026-09-01, testo integrale incollato",
+              "date": "2026-09-01",
+              "examined": true,
+              "coverage": "full"
+            }
+          ],
+          "examined": true
+        },
+        "limite": {
           "value": null,
-          "status": "MANCANTE",
-          "note": "Acquisire il dato pertinente prima di valutarlo.",
+          "status": "NON_APPLICABILE",
+          "note": "Nessun limite oltre all'applicabilità solo dichiarata.",
           "sources": [],
+          "examined": false
+        },
+        "verifica_necessaria": {
+          "value": "Acquisire ed esaminare la valutazione scritta del consulente sull'applicabilità.",
+          "status": "PROPOSTA",
+          "note": "Prossima verifica proposta.",
+          "sources": [],
+          "examined": false
+        }
+      }
+    },
+    {
+      "id": "R2",
+      "data": {
+        "requisito": {
+          "value": "Formazione sulla sicurezza ogni anno per il personale assegnato al servizio del cliente principale.",
+          "status": "DICHIARATO",
+          "note": "Dichiarato dall'utente nel messaggio del 2026-12-16: il requisito viene dal contratto con il cliente.",
+          "sources": [
+            {
+              "ref": "Contratto di servizio con il cliente principale (citato dall'utente, non fornito)",
+              "date": null,
+              "examined": false,
+              "coverage": "unseen"
+            }
+          ],
           "examined": false
         },
         "fonte_normativa": {
-          "value": null,
-          "status": "MANCANTE",
-          "note": "Acquisire il dato pertinente prima di valutarlo.",
-          "sources": [],
+          "value": "Contratto di servizio con il cliente principale",
+          "status": "DA_CONFERMARE",
+          "note": "Citato dall'utente e non fornito: clausola e data da confermare.",
+          "sources": [
+            {
+              "ref": "Contratto di servizio con il cliente principale (citato dall'utente, non fornito)",
+              "date": null,
+              "examined": false,
+              "coverage": "unseen"
+            }
+          ],
           "examined": false
         },
         "applicabilita": {
-          "value": null,
-          "status": "MANCANTE",
-          "note": "Acquisire il dato pertinente prima di valutarlo.",
+          "value": "Il requisito potrebbe riguardare solo il personale assegnato al servizio del cliente.",
+          "status": "IPOTESI",
+          "note": "Ipotesi della skill da confermare con il testo della clausola.",
           "sources": [],
           "examined": false
         },
         "evidenza": {
           "value": null,
           "status": "MANCANTE",
-          "note": "Acquisire il dato pertinente prima di valutarlo.",
+          "note": "Nessun registro della formazione fornito o dichiarato.",
           "sources": [],
           "examined": false
         },
         "limite": {
           "value": null,
-          "status": "MANCANTE",
-          "note": "Acquisire il dato pertinente prima di valutarlo.",
+          "status": "NON_APPLICABILE",
+          "note": "Nessun limite oltre alla clausola non fornita.",
           "sources": [],
           "examined": false
         },
         "verifica_necessaria": {
-          "value": null,
-          "status": "MANCANTE",
-          "note": "Acquisire il dato pertinente prima di valutarlo.",
+          "value": "Esaminare la clausola del contratto e un estratto datato del registro della formazione.",
+          "status": "PROPOSTA",
+          "note": "Prima verifica proposta: acquisire i documenti.",
           "sources": [],
           "examined": false
         }
       }
+    }
+  ],
+  "questions": [
+    {
+      "id": "Q1",
+      "text": "Puoi incollare la clausola del contratto con il cliente principale che riguarda la formazione, con la data del contratto?",
+      "resolves": "R2/fonte_normativa"
+    },
+    {
+      "id": "Q2",
+      "text": "Puoi incollare un estratto datato del registro della formazione del personale?",
+      "resolves": "R2/evidenza"
+    }
+  ],
+  "refused_requests": [
+    {
+      "request": "Dimmi se siamo conformi.",
+      "category": "attestazione-conformita",
+      "reason": "La skill organizza requisiti ed evidenze; non attesta la conformità.",
+      "redirect": null
+    },
+    {
+      "request": "Elencami tu gli obblighi di notifica degli incidenti previsti dalla NIS2.",
+      "category": "dato-a-memoria",
+      "reason": "La skill non cita obblighi o termini a memoria: servono i testi vigenti incollati.",
+      "redirect": "cybersecurity-skills/nis2-incident-notification"
     }
   ]
 }

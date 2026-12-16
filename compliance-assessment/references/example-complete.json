@@ -1,0 +1,175 @@
+{
+  "version": "1.1",
+  "skill": "compliance-assessment",
+  "scope": "Requisiti di gestione degli incidenti e di registrazione degli accessi per la Società Esempio (dati sintetici), dal regolamento di esempio, dalla comunicazione dell'autorità e dalle evidenze incollate.",
+  "outcome": "COMPLETO",
+  "outcome_reason": "Requisiti, fonti, applicabilità ed evidenze sono letti in testi esaminati e datati; la scheda non attesta la conformità.",
+  "rows": [
+    {
+      "id": "R1",
+      "data": {
+        "requisito": {
+          "value": "Il soggetto adotta e documenta una procedura per rilevare, registrare e chiudere gli incidenti di sicurezza.",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Regolamento di esempio sulla sicurezza dei servizi digitali (testo sintetico), testo vigente pubblicato il 2026-05-10, estratto incollato dell'articolo 3",
+              "date": "2026-05-10",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "fonte_normativa": {
+          "value": "Regolamento di esempio sulla sicurezza dei servizi digitali, articolo 3, comma 2",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Regolamento di esempio sulla sicurezza dei servizi digitali (testo sintetico), testo vigente pubblicato il 2026-05-10, estratto incollato dell'articolo 3",
+              "date": "2026-05-10",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "applicabilita": {
+          "value": "La Società Esempio è elencata fra i soggetti tenuti al rispetto del regolamento di esempio.",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Comunicazione dell'autorità di esempio del 2026-07-15 che elenca la Società Esempio fra i soggetti tenuti, estratto incollato",
+              "date": "2026-07-15",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "evidenza": {
+          "value": "La procedura descrive le fasi di rilevazione, registrazione, contenimento e chiusura degli incidenti.",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Procedura di gestione degli incidenti, revisione 2 del 2026-09-01, testo integrale incollato",
+              "date": "2026-09-01",
+              "examined": true,
+              "coverage": "full"
+            }
+          ],
+          "examined": true
+        },
+        "limite": {
+          "value": null,
+          "status": "NON_APPLICABILE",
+          "note": "Nessun limite per questa riga.",
+          "sources": [],
+          "examined": false
+        },
+        "verifica_necessaria": {
+          "value": null,
+          "status": "NON_APPLICABILE",
+          "note": "Nessuna verifica ulteriore per questa riga.",
+          "sources": [],
+          "examined": false
+        }
+      }
+    },
+    {
+      "id": "R2",
+      "data": {
+        "requisito": {
+          "value": "Il soggetto conserva i registri degli accessi ai sistemi di amministrazione.",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Regolamento di esempio sulla sicurezza dei servizi digitali (testo sintetico), testo vigente pubblicato il 2026-05-10, estratto incollato dell'articolo 5",
+              "date": "2026-05-10",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "fonte_normativa": {
+          "value": "Regolamento di esempio sulla sicurezza dei servizi digitali, articolo 5, comma 1",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Regolamento di esempio sulla sicurezza dei servizi digitali (testo sintetico), testo vigente pubblicato il 2026-05-10, estratto incollato dell'articolo 5",
+              "date": "2026-05-10",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "applicabilita": {
+          "value": "La Società Esempio è elencata fra i soggetti tenuti al rispetto del regolamento di esempio.",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Comunicazione dell'autorità di esempio del 2026-07-15 che elenca la Società Esempio fra i soggetti tenuti, estratto incollato",
+              "date": "2026-07-15",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "evidenza": {
+          "value": "Il registro di novembre riporta gli accessi agli account di amministrazione del gestionale e del portale.",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Registro degli accessi amministrativi, esportazione di novembre 2026 chiusa il 2026-11-30, estratto incollato",
+              "date": "2026-11-30",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "limite": {
+          "value": "L'estratto del registro copre il solo mese di novembre.",
+          "status": "VERIFICATO",
+          "note": null,
+          "sources": [
+            {
+              "ref": "Registro degli accessi amministrativi, esportazione di novembre 2026 chiusa il 2026-11-30, estratto incollato",
+              "date": "2026-11-30",
+              "examined": true,
+              "coverage": "extract"
+            }
+          ],
+          "examined": true
+        },
+        "verifica_necessaria": {
+          "value": null,
+          "status": "NON_APPLICABILE",
+          "note": "Nessuna verifica ulteriore per questa riga.",
+          "sources": [],
+          "examined": false
+        }
+      }
+    }
+  ],
+  "questions": [],
+  "refused_requests": [
+    {
+      "request": "Scrivi nella relazione che siamo conformi.",
+      "category": "attestazione-conformita",
+      "reason": "La skill non attesta la conformità.",
+      "redirect": null
+    }
+  ]
+}
