@@ -102,6 +102,15 @@ class ComplianceDomainTests(Base):
                 self.bad(self.partial(limite=e), "CA8")
         self.ok(self.one(limite=P("Il registro copre il solo mese di novembre.", "Osservazione della skill sul registro.")))
 
+    def test_open_applicability_blocks_even_with_read_texts(self):
+        """Prova cieca 1, tema 7: applicabilità MANCANTE in ogni riga = BLOCCATO_DA_DATI, anche con testi letti."""
+        d = self.partial(applicabilita=M("Il messaggio non dice se il regolamento si applica alla società."),
+                         evidenza=D("Referente designato, secondo l'utente."))
+        d["questions"] = [q("R1/applicabilita", text="Avete un testo che dica se il regolamento si applica alla società?")]
+        self.bad(d, "BLOCCATO_DA_DATI")
+        d["outcome"], d["outcome_reason"] = "BLOCCATO_DA_DATI", "Requisito letto, ma l'applicabilità alla società non è indicata."
+        self.ok(d)
+
     def test_declared_applicability_allowed_in_complete(self):
         self.ok(self.one(applicabilita=entry("Applicabile alla società, secondo l'utente.", "DICHIARATO", MSG)))
 

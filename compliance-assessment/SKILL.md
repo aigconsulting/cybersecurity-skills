@@ -26,7 +26,7 @@ Esiti, in quest'ordine di precedenza:
 2. BLOCCATO_DA_FONTI quando nessun risultato si può produrre e l'unico ostacolo sono le fonti (campi essenziali solo CONFLITTO_FONTI o NON_VERIFICABILE).
 3. PARZIALE con almeno un risultato e lacune: campi aperti, fatti non VERIFICATO, domande.
 4. COMPLETO senza dati aperti: nessun campo aperto, fatti VERIFICATO o NON_APPLICABILE, nessuna domanda. COMPLETO riguarda la scheda, non la conformità.
-Un rifiuto non è una lacuna. In questa skill i campi essenziali sono `requisito` e `applicabilita`; i fatti sono `fonte_normativa` ed `evidenza` (l'applicabilità dichiarata può restare DICHIARATO con COMPLETO).
+Un rifiuto non è una lacuna. In questa skill i campi essenziali sono `requisito` e `applicabilita`; i fatti sono `fonte_normativa` ed `evidenza` (l'applicabilità dichiarata può restare DICHIARATO con COMPLETO). Con `applicabilita` MANCANTE o DA_CONFERMARE in ogni riga l'esito è BLOCCATO_DA_DATI anche se requisito, fonte ed evidenza sono letti (articolo incollato, ma nessuno dice se si applica al soggetto: domanda su `R1/applicabilita`).
 
 ## Domande
 Al massimo 3, una per dato e con un solo punto interrogativo; `resolves` è `scope` (se null), `RIGA/campo` di un campo aperto (MANCANTE, DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI) oppure di un fatto (`fonte_normativa`, `evidenza`) DICHIARATO di cui si chiede la prova («Puoi incollare la procedura, con la sua data?»); mai su una PROPOSTA o su una scelta dichiarata. Con N campi essenziali aperti servono almeno min(3, N) domande su di essi. Prima il perimetro, poi il testo vigente del requisito, poi le evidenze. Senza un campo su cui chiedere (rifiuto puro con perimetro noto) l'invito a incollare il testo sta in `outcome_reason`.
