@@ -14,7 +14,70 @@
       "facts": ["componente", "relazione"],
       "source_fields": ["componente", "relazione", "fonte"],
       "quoted_fields": [],
-      "rules": []
+      "rules": [
+        {
+          "id": "AA1-tipo-vista",
+          "type": "allowed_values",
+          "fields": ["tipo_vista"],
+          "values": ["logica", "fisica"],
+          "message": "tipo_vista è logica (applicazioni, servizi, flussi) o fisica (server, reti, sedi, hosting)",
+          "why": "Brief, decisione 6: la vista è dichiarata come logica o fisica; un vocabolario chiuso evita di mescolare livelli diversi nella stessa riga."
+        },
+        {
+          "id": "AA2-tipo-vista-dichiarata",
+          "type": "allowed_status",
+          "fields": ["tipo_vista"],
+          "statuses": ["VERIFICATO", "DICHIARATO", "DA_CONFERMARE", "MANCANTE"],
+          "message": "la vista è letta nel documento esaminato o dichiarata dall'utente, mai proposta o ipotizzata dalla skill",
+          "why": "Il tipo di vista dice da quale documento viene la riga: se nessuno lo dice resta aperto e si chiede."
+        },
+        {
+          "id": "AA3-relazioni-dedotte",
+          "type": "allowed_status",
+          "fields": ["relazione"],
+          "statuses": ["VERIFICATO", "DICHIARATO", "IPOTESI", "PROPOSTA", "DECISIONE_APPROVATA", "DA_CONFERMARE", "MANCANTE", "NON_APPLICABILE", "CONFLITTO_FONTI"],
+          "message": "una relazione è letta (VERIFICATO), dichiarata, dedotta (IPOTESI) oppure di architettura futura (PROPOSTA o DECISIONE_APPROVATA)",
+          "why": "Brief, decisione 6: una relazione dedotta da una correlazione funzionale è IPOTESI. NON_VERIFICABILE escluso: una relazione non documentata resta MANCANTE o DA_CONFERMARE e si chiede."
+        },
+        {
+          "id": "AA4-relazione-letta",
+          "type": "implies",
+          "if": {"field": "relazione", "status_in": ["VERIFICATO"]},
+          "then": [
+            {"field": "componente", "status_in": ["VERIFICATO"]},
+            {"field": "fonte", "status_in": ["VERIFICATO"]}
+          ],
+          "message": "una relazione VERIFICATO lega componenti riportati dal documento esaminato, che è la fonte della riga (VERIFICATO)",
+          "why": "Brief, decisione 6: componenti e relazioni sono VERIFICATO solo se il documento esaminato li riporta."
+        },
+        {
+          "id": "AA5-architettura-futura",
+          "type": "implies",
+          "if": {"field": "relazione", "status_in": ["PROPOSTA", "DECISIONE_APPROVATA"]},
+          "then": {"field": "relazione", "note_matches": "\\bto-?be\\b|futur|target|previst|progett"},
+          "message": "una relazione PROPOSTA o DECISIONE_APPROVATA descrive l'architettura futura (TO-BE) e la nota lo dice",
+          "why": "Il metodo di Ivan separa l'AS-IS documentato dal TO-BE proposto o approvato: senza la nota una relazione dedotta potrebbe passare per proposta invece che per IPOTESI."
+        },
+        {
+          "id": "AA6-verifica-necessaria",
+          "type": "allowed_status",
+          "fields": ["verifica_necessaria"],
+          "statuses": ["PROPOSTA", "DECISIONE_APPROVATA", "NON_APPLICABILE"],
+          "message": "la verifica necessaria è una proposta (o una decisione approvata), oppure NON_APPLICABILE se non resta nulla da verificare",
+          "why": "È il passo successivo suggerito dalla skill: non è un fatto e non è un dato da chiedere (come GA7 in gap-analysis)."
+        },
+        {
+          "id": "AA7-nessuna-scansione",
+          "type": "forbidden_text",
+          "fields": ["*"],
+          "patterns": [
+            "\\b(esegui|eseguire|eseguo|eseguiamo|lancia|lanciare|lancio|avvia|avviare|avvio|effettuare|effettuo)\\b[^.]{0,30}\\b(scansion\\w*|sondagg\\w*|test|ping|traceroute|nmap|scoperta)",
+            "\\b(nmap|traceroute|masscan|port ?scan\\w*)\\b"
+          ],
+          "message": "nessuna scansione, sondaggio o azione su sistemi: la skill ricostruisce l'architettura dai documenti",
+          "why": "Brief, decisione 6 e SKILL di Ivan («non eseguire scansioni»): la verifica necessaria chiede documenti, non azioni sui sistemi."
+        }
+      ]
     },
     "compliance-assessment": {
       "fields": [
