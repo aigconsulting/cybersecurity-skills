@@ -19,6 +19,16 @@ jobs:
         run: python3 scripts/validate_nis2_incident_notification.py nis2-incident-notification/references/example-incident.json
       - name: Validazione scheda di esempio di nis2-security-measures
         run: python3 scripts/validate_nis2_security_measures.py nis2-security-measures/references/example-measures.json
+      - name: Validazione del contratto delle skill metodologiche
+        run: python3 scripts/validate_methodology.py --contract
+      - name: Validazione degli esempi delle skill metodologiche
+        run: |
+          for skill in cyber-risk-assessment architecture-assessment compliance-assessment; do
+            python3 scripts/validate_methodology.py "$skill" "$skill/references/example.json"
+            python3 scripts/validate_methodology.py "$skill" "$skill/references/example-complete.json"
+          done
+      - name: Validatore metodologico identico a quello del repo pilota
+        run: echo "67b5cbd5b9f0e0a84e04b43b966025d744ba609d051c5f338705d9742ecaa62f  scripts/validate_methodology.py" | sha256sum -c -
       # I passi per i validatori delle prossime skill si aggiungono insieme alle skill.
       - name: Vocabolario di stati (skills-core, commit fissato)
         uses: actions/checkout@v4
