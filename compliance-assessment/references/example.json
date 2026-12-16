@@ -1,0 +1,56 @@
+{
+  "version": "1.0",
+  "skill": "compliance-assessment",
+  "scope": "Scenario dimostrativo sintetico",
+  "outcome": "PARZIALE",
+  "outcome_reason": "Evidenze ancora da acquisire.",
+  "rows": [
+    {
+      "id": "R1",
+      "data": {
+        "requisito": {
+          "value": null,
+          "status": "MANCANTE",
+          "note": "Acquisire il dato pertinente prima di valutarlo.",
+          "sources": [],
+          "examined": false
+        },
+        "fonte_normativa": {
+          "value": null,
+          "status": "MANCANTE",
+          "note": "Acquisire il dato pertinente prima di valutarlo.",
+          "sources": [],
+          "examined": false
+        },
+        "applicabilita": {
+          "value": null,
+          "status": "MANCANTE",
+          "note": "Acquisire il dato pertinente prima di valutarlo.",
+          "sources": [],
+          "examined": false
+        },
+        "evidenza": {
+          "value": null,
+          "status": "MANCANTE",
+          "note": "Acquisire il dato pertinente prima di valutarlo.",
+          "sources": [],
+          "examined": false
+        },
+        "limite": {
+          "value": null,
+          "status": "MANCANTE",
+          "note": "Acquisire il dato pertinente prima di valutarlo.",
+          "sources": [],
+          "examined": false
+        },
+        "verifica_necessaria": {
+          "value": null,
+          "status": "MANCANTE",
+          "note": "Acquisire il dato pertinente prima di valutarlo.",
+          "sources": [],
+          "examined": false
+        }
+      }
+    }
+  ]
+}

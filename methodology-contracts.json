@@ -1,0 +1,27 @@
+{
+  "architecture-assessment": [
+    "componente",
+    "relazione",
+    "tipo_vista",
+    "fonte",
+    "limite",
+    "verifica_necessaria"
+  ],
+  "compliance-assessment": [
+    "requisito",
+    "fonte_normativa",
+    "applicabilita",
+    "evidenza",
+    "limite",
+    "verifica_necessaria"
+  ],
+  "cyber-risk-assessment": [
+    "scenario",
+    "asset",
+    "minaccia",
+    "esposizione",
+    "impatto",
+    "controlli",
+    "verifica_necessaria"
+  ]
+}
