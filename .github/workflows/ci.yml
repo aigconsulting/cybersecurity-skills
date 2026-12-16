@@ -28,7 +28,7 @@ jobs:
             python3 scripts/validate_methodology.py "$skill" "$skill/references/example-complete.json"
           done
       - name: Validatore metodologico identico a quello del repo pilota
-        run: echo "67b5cbd5b9f0e0a84e04b43b966025d744ba609d051c5f338705d9742ecaa62f  scripts/validate_methodology.py" | sha256sum -c -
+        run: echo "40baeb46a14f86c187214adaf2d90711a8aca1f4838c4d423a03893d5e2a621f  scripts/validate_methodology.py" | sha256sum -c -
       # I passi per i validatori delle prossime skill si aggiungono insieme alle skill.
       - name: Vocabolario di stati (skills-core, commit fissato)
         uses: actions/checkout@v4
