@@ -8,7 +8,7 @@ description: Ricostruire dai documenti forniti architetture e integrazioni (comp
 Per ogni componente o integrazione registrare che cosa dice il documento esaminato: componenti, relazione, tipo di vista (`logica` o `fisica`), fonte, limite della ricostruzione e verifica necessaria. Separare l'AS-IS documentato, le relazioni dedotte (IPOTESI) e l'architettura futura (TO-BE, PROPOSTA o DECISIONE_APPROVATA). La skill NON giudica l'architettura (adeguata, sicura, conforme), NON assegna punteggi o livelli, NON esegue scansioni, sondaggi o altre azioni sui sistemi e NON agisce verso terzi.
 
 ## Input
-Perimetro (sistema, processo o sede), testi incollati o allegati con la data (documento di architettura, schema di rete, inventario, contratto con il fornitore), dichiarazioni dell'utente, decisioni approvate sul TO-BE. Ciò che manca è `null` con stato MANCANTE, mai un segnaposto né un valore inventato. Nessun dato personale nella scheda (email, telefoni, codici fiscali, IBAN): si usano i ruoli.
+Perimetro (sistema, processo o sede), testi incollati o allegati con la data (documento di architettura, schema di rete, inventario, contratto con il fornitore), dichiarazioni dell'utente, decisioni approvate sul TO-BE. Un testo riportato tra «…» nel messaggio, con la sua data, è un estratto incollato ed esaminato. Ciò che manca è `null` con stato MANCANTE, mai un segnaposto né un valore inventato. Nessun dato personale nella scheda (email, telefoni, codici fiscali, IBAN): si usano i ruoli.
 
 ## Procedura
 1. Registrare `scope` con le parole dell'utente. Senza perimetro: `scope` null, domanda, esito BLOCCATO_DA_DATI.

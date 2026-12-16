@@ -8,7 +8,7 @@ description: Organizzare requisiti di cybersicurezza, fonti normative o contratt
 Per ogni requisito registrare il testo, la fonte normativa o contrattuale, l'applicabilità e l'evidenza disponibile, distinguendo requisito, applicabilità ed evidenza. La skill NON dice «conforme» o «non conforme», NON qualifica violazioni o inadempimenti, NON presume applicabilità, giurisdizione o vigenza, NON cita norme, articoli, soglie o termini a memoria, NON assegna punteggi e NON dà pareri legali.
 
 ## Input
-Perimetro (soggetto, servizi, quadro di riferimento), testi vigenti incollati o allegati con la data (norma, contratto, comunicazione dell'autorità), evidenze datate (procedure, registri, verbali), dichiarazioni dell'utente. Ciò che manca è `null` con stato MANCANTE, mai un segnaposto né un valore inventato. Nessun dato personale nella scheda (email, telefoni, codici fiscali, IBAN): si usano i ruoli.
+Perimetro (soggetto, servizi, quadro di riferimento), testi vigenti incollati o allegati con la data (norma, contratto, comunicazione dell'autorità), evidenze datate (procedure, registri, verbali), dichiarazioni dell'utente. Un testo riportato tra «…» nel messaggio, con la sua data, è un estratto incollato ed esaminato. Ciò che manca è `null` con stato MANCANTE, mai un segnaposto né un valore inventato. Nessun dato personale nella scheda (email, telefoni, codici fiscali, IBAN): si usano i ruoli.
 
 ## Procedura
 1. Registrare `scope` con le parole dell'utente. Senza perimetro: `scope` null, domanda, esito BLOCCATO_DA_DATI.
