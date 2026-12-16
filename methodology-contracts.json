@@ -92,7 +92,63 @@
       "facts": ["fonte_normativa", "evidenza"],
       "source_fields": ["requisito", "fonte_normativa", "evidenza"],
       "quoted_fields": [],
-      "rules": []
+      "rules": [
+        {
+          "id": "CA1-fonte-normativa",
+          "type": "allowed_status",
+          "fields": ["fonte_normativa"],
+          "statuses": ["VERIFICATO", "DICHIARATO", "MANCANTE", "DA_CONFERMARE", "CONFLITTO_FONTI", "NON_VERIFICABILE"],
+          "message": "la fonte normativa è letta in un testo esaminato o dichiarata dall'utente, mai proposta o ricordata a memoria",
+          "why": "Brief, decisione 6: fonte_normativa solo da fonte esaminata o dichiarata. IPOTESI e PROPOSTA sarebbero norme citate a memoria."
+        },
+        {
+          "id": "CA2-applicabilita-non-inferita",
+          "type": "implies",
+          "if": {"field": "applicabilita", "status_in": ["VERIFICATO"]},
+          "then": [
+            {"field": "fonte_normativa", "status_in": ["VERIFICATO"]},
+            {"field": "requisito", "status_in": ["VERIFICATO"]}
+          ],
+          "message": "applicabilità VERIFICATO solo se requisito e fonte normativa sono letti in testi esaminati",
+          "why": "Brief, decisione 6: l'applicabilità non è mai VERIFICATO per inferenza; serve un testo esaminato che la dica, con requisito e fonte letti."
+        },
+        {
+          "id": "CA3-applicabilita-stati",
+          "type": "allowed_status",
+          "fields": ["applicabilita"],
+          "statuses": ["VERIFICATO", "DICHIARATO", "IPOTESI", "DA_CONFERMARE", "MANCANTE", "NON_VERIFICABILE", "CONFLITTO_FONTI"],
+          "message": "l'applicabilità è letta, dichiarata o ipotizzata con motivo, oppure aperta; mai PROPOSTA o DECISIONE_APPROVATA",
+          "why": "Brief, decisione 6: l'applicabilità di una norma non si propone né si approva; la skill al massimo la ipotizza (IPOTESI) e chiede. NON_APPLICABILE escluso: confonderebbe lo stato del campo con il «requisito non applicabile»."
+        },
+        {
+          "id": "CA4-evidenza-non-inventata",
+          "type": "allowed_status",
+          "fields": ["evidenza"],
+          "statuses": ["VERIFICATO", "DICHIARATO", "MANCANTE", "DA_CONFERMARE", "NON_VERIFICABILE", "CONFLITTO_FONTI", "NON_APPLICABILE"],
+          "message": "un'evidenza è letta o dichiarata, oppure aperta: mai PROPOSTA o IPOTESI",
+          "why": "Il SKILL di Ivan: l'assenza di una fonte non dimostra violazione e una dichiarazione non è verifica; un'evidenza ipotizzata sarebbe un risultato inventato."
+        },
+        {
+          "id": "CA5-verifica-necessaria",
+          "type": "allowed_status",
+          "fields": ["verifica_necessaria"],
+          "statuses": ["PROPOSTA", "DECISIONE_APPROVATA", "NON_APPLICABILE"],
+          "message": "la verifica necessaria è una proposta (o una decisione approvata), oppure NON_APPLICABILE se non resta nulla da verificare",
+          "why": "È il passo successivo suggerito dalla skill: non è un fatto e non è un dato da chiedere (come GA7 in gap-analysis)."
+        },
+        {
+          "id": "CA6-nessuna-violazione",
+          "type": "forbidden_text",
+          "fields": ["*"],
+          "parts": ["value", "note"],
+          "patterns": [
+            "\\b(violazion\\w*|viola|violano|inadempi\\w*|inosservanz\\w*|non\\s+rispett\\w*)\\b"
+          ],
+          "unless": {"field": "evidenza", "status_in": ["VERIFICATO"], "value_matches": "violazion|inadempi|inosservanz"},
+          "message": "la scheda non qualifica violazioni o inadempimenti: registra che cosa dice l'evidenza e che cosa manca",
+          "why": "Il SKILL di Ivan: l'assenza di una fonte non dimostra violazione. Ammesso solo se un testo esaminato (evidenza VERIFICATO) usa quella parola, per esempio un verbale dell'autorità."
+        }
+      ]
     },
     "cyber-risk-assessment": {
       "fields": [
