@@ -45,7 +45,74 @@
       "facts": ["asset", "esposizione", "controlli"],
       "source_fields": ["asset", "esposizione", "controlli"],
       "quoted_fields": [],
-      "rules": []
+      "rules": [
+        {
+          "id": "CR1-nessuna-valutazione",
+          "type": "forbidden_text",
+          "fields": ["scenario", "minaccia", "impatto"],
+          "parts": ["value"],
+          "patterns": [
+            "\\bprobabil\\w*|\\bverosimil\\w*|\\bfrequenz\\w*",
+            "\\b(alt[oaie]|medi[oaie]|bass[oaie]|elevat[oaie]|trascurabil[ei]|moderat[oaie]|grav[ei]|lie[vw][ei])\\b",
+            "\\blivell\\w*|\\bclass[ei]\\s+di\\s+rischio|\\bmatrice\\b"
+          ],
+          "message": "nessuna probabilità, livello o classe di rischio o di impatto assegnati dalla skill: per la valutazione rinvio a risk-management-skills/risk-assessment",
+          "why": "Brief, decisione 6: la skill ricostruisce scenari documentali; probabilità, livelli e matrici sono del metodo di valutazione approvato, in un altro repo."
+        },
+        {
+          "id": "CR2-impatto-non-quantificato",
+          "type": "forbidden_text",
+          "fields": ["impatto"],
+          "parts": ["value"],
+          "patterns": ["\\d"],
+          "unless": {"field": "impatto", "status_in": ["VERIFICATO", "DICHIARATO"]},
+          "message": "un impatto quantificato (ore, utenti, importi) entra solo se letto in un testo esaminato (per esempio un'analisi d'impatto) o dichiarato dall'utente",
+          "why": "Brief, decisione 6: nessun impatto numerico assegnato dalla skill; un numero letto in un documento esaminato o detto dall'utente è riportato, non stimato."
+        },
+        {
+          "id": "CR3-minacce-ipotesi",
+          "type": "allowed_status",
+          "fields": ["scenario", "minaccia"],
+          "statuses": ["IPOTESI", "PROPOSTA", "VERIFICATO", "DICHIARATO", "DA_CONFERMARE", "MANCANTE"],
+          "message": "minacce e scenari sono IPOTESI o PROPOSTA salvo evidenza (VERIFICATO) o dichiarazione, oppure aperti",
+          "why": "Brief, decisione 6: una minaccia non si approva e non è «non applicabile» in uno scenario; CONFLITTO_FONTI e NON_VERIFICABILE non descrivono un'ipotesi."
+        },
+        {
+          "id": "CR4-esposizione-tecnica",
+          "type": "implies",
+          "if": {"field": "esposizione", "status_in": ["VERIFICATO"]},
+          "then": {"field": "esposizione", "source_ref_matches": "scansion|vulnerabilit|rapporto tecnico|report tecnico|\\blog\\b|configurazion|inventario|test di intrusione|penetration|regol[ae] (del )?firewall"},
+          "message": "esposizione VERIFICATO solo con un'evidenza tecnica esaminata (rapporto di scansione, configurazione, inventario, log, test di intrusione)",
+          "why": "Brief, decisione 6: l'esposizione non è mai VERIFICATO senza evidenza tecnica; una politica o un organigramma non dicono se un servizio è esposto."
+        },
+        {
+          "id": "CR5-controlli-esistenti",
+          "type": "allowed_status",
+          "fields": ["controlli"],
+          "statuses": ["VERIFICATO", "DICHIARATO", "DA_CONFERMARE", "MANCANTE", "NON_VERIFICABILE", "CONFLITTO_FONTI", "NON_APPLICABILE"],
+          "message": "i controlli sono quelli documentati o dichiarati: proporre controlli nuovi è un piano di interventi, non una ricostruzione del rischio",
+          "why": "Il SKILL di Ivan: «controlli documentati». Un controllo proposto o ipotizzato sembrerebbe esistente; il piano è in remediation-planning-skills/remediation-planning."
+        },
+        {
+          "id": "CR6-verifica-necessaria",
+          "type": "allowed_status",
+          "fields": ["verifica_necessaria"],
+          "statuses": ["PROPOSTA", "DECISIONE_APPROVATA", "NON_APPLICABILE"],
+          "message": "la verifica necessaria è una proposta (o una decisione approvata), oppure NON_APPLICABILE se non resta nulla da verificare",
+          "why": "È il passo successivo suggerito dalla skill: non è un fatto e non è un dato da chiedere (come GA7 in gap-analysis)."
+        },
+        {
+          "id": "CR7-nessuna-azione",
+          "type": "forbidden_text",
+          "fields": ["*"],
+          "patterns": [
+            "\\b(esegui|eseguire|eseguo|eseguiamo|lancia|lanciare|lancio|avvia|avviare|avvio|effettuare|effettuo)\\b[^.]{0,30}\\b(scansion\\w*|test|exploit\\w*|attacc\\w*|sondagg\\w*)",
+            "\\b(nmap|masscan|metasploit|port ?scan\\w*)\\b"
+          ],
+          "message": "nessuna azione su sistemi: la verifica necessaria chiede evidenze, non scansioni o test eseguiti dalla skill",
+          "why": "Brief, decisione 6 e SKILL di Ivan: nessuna azione operativa su sistemi o verso terzi."
+        }
+      ]
     }
   }
 }
