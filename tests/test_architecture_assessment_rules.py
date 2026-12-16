@@ -86,6 +86,17 @@ class ArchitectureDomainTests(Base):
         self.bad(self.one(limite=e), "AA7")
         self.ok(self.one(verifica_necessaria=P("Acquisire l'inventario della rete aggiornato dal fornitore.", "Verifica proposta.")))
 
+    def test_aa8_no_message_date_in_notes(self):
+        """Prova cieca 1, tema 8: la nota cita il messaggio senza aggiungere una data che l'utente non ha scritto."""
+        def declared(note, sources=()):
+            return self.partial(relazione=entry("Il gestionale invia le fatture alla conservazione, secondo l'utente.", "DICHIARATO", note, sources))
+        for note in ("Dichiarato dall'utente nel messaggio del 2026-12-16.", "Riferito nel messaggio dell'utente del 2026-12-16."):
+            with self.subTest(note):
+                self.bad(declared(note), "AA8")
+        self.ok(declared("Dichiarato dall'utente nel messaggio."))
+        # la data di un documento resta ammessa in `sources` e nella nota che lo identifica
+        self.ok(declared("Dichiarato dall'utente nel messaggio; verbale del 2026-12-10 citato e non fornito.", [UNSEEN]))
+
     def test_deduced_relation_is_not_a_fact(self):
         d = doc(SKILL, [aa_row(relazione=I("Integrazione dedotta.", "Dedotta dalla funzione comune."))], outcome="COMPLETO", reason=None)
         self.bad(d, "fatti")

@@ -39,7 +39,7 @@
         "applicabilita": {
           "value": "Il requisito si applica alla Società Esempio, secondo la valutazione del consulente legale riferita dall'utente.",
           "status": "DICHIARATO",
-          "note": "Dichiarato dall'utente nel messaggio del 2026-12-16; la valutazione del consulente è citata e non fornita.",
+          "note": "Dichiarato dall'utente nel messaggio; la valutazione del consulente è citata e non fornita.",
           "sources": [
             {
               "ref": "Valutazione scritta del consulente legale (citata dall'utente, non fornita)",
@@ -86,7 +86,7 @@
         "requisito": {
           "value": "Formazione sulla sicurezza ogni anno per il personale assegnato al servizio del cliente principale.",
           "status": "DICHIARATO",
-          "note": "Dichiarato dall'utente nel messaggio del 2026-12-16: il requisito viene dal contratto con il cliente.",
+          "note": "Dichiarato dall'utente nel messaggio: il requisito viene dal contratto con il cliente.",
           "sources": [
             {
               "ref": "Contratto di servizio con il cliente principale (citato dall'utente, non fornito)",

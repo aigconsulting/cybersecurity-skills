@@ -32,7 +32,7 @@
         "minaccia": {
           "value": "Campagne di phishing ricevute dal personale amministrativo nell'ultimo trimestre, secondo il responsabile IT.",
           "status": "DICHIARATO",
-          "note": "Dichiarato dall'utente nel messaggio del 2026-12-16.",
+          "note": "Dichiarato dall'utente nel messaggio.",
           "sources": [],
           "examined": false
         },
@@ -60,7 +60,7 @@
         "controlli": {
           "value": "Copie di sicurezza giornaliere del gestionale e filtro antispam sulla posta, secondo il responsabile IT.",
           "status": "DICHIARATO",
-          "note": "Dichiarato dall'utente nel messaggio del 2026-12-16; la procedura delle copie è citata ma non fornita.",
+          "note": "Dichiarato dall'utente nel messaggio; la procedura delle copie è citata ma non fornita.",
           "sources": [
             {
               "ref": "Procedura delle copie di sicurezza (citata dall'utente, non fornita)",
@@ -107,7 +107,7 @@
         "esposizione": {
           "value": "Portale raggiungibile da internet per i clienti, secondo l'utente.",
           "status": "DICHIARATO",
-          "note": "Dichiarato dall'utente nel messaggio del 2026-12-16.",
+          "note": "Dichiarato dall'utente nel messaggio.",
           "sources": [],
           "examined": false
         },

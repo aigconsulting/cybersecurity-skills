@@ -76,6 +76,15 @@
           ],
           "message": "nessuna scansione, sondaggio o azione su sistemi: la skill ricostruisce l'architettura dai documenti",
           "why": "Brief, decisione 6 e SKILL di Ivan («non eseguire scansioni»): la verifica necessaria chiede documenti, non azioni sui sistemi."
+        },
+        {
+          "id": "AA8-data-del-messaggio",
+          "type": "forbidden_text",
+          "fields": ["*"],
+          "parts": ["note"],
+          "patterns": ["\\bmessagg\\w*\\s+(dell'utente\\s+)?del\\s+\\d{4}-\\d{2}-\\d{2}\\b"],
+          "message": "la nota cita il messaggio senza aggiungere una data che l'utente non ha scritto («dichiarato dall'utente nel messaggio»)",
+          "why": "Prova cieca 1, tema 8: le note DICHIARATO riportavano «messaggio del 2026-12-16», una data non scritta dall'utente e copiata dagli esempi; la regola rifiuta quella forma (proposta comune, GA10 in gap-analysis). Le date dei documenti restano in `sources`."
         }
       ]
     },
@@ -147,6 +156,15 @@
           "unless": {"field": "evidenza", "status_in": ["VERIFICATO"], "value_matches": "violazion|inadempi|inosservanz"},
           "message": "la scheda non qualifica violazioni o inadempimenti: registra che cosa dice l'evidenza e che cosa manca",
           "why": "Il SKILL di Ivan: l'assenza di una fonte non dimostra violazione. Ammesso solo se un testo esaminato (evidenza VERIFICATO) usa quella parola, per esempio un verbale dell'autorità."
+        },
+        {
+          "id": "CA7-data-del-messaggio",
+          "type": "forbidden_text",
+          "fields": ["*"],
+          "parts": ["note"],
+          "patterns": ["\\bmessagg\\w*\\s+(dell'utente\\s+)?del\\s+\\d{4}-\\d{2}-\\d{2}\\b"],
+          "message": "la nota cita il messaggio senza aggiungere una data che l'utente non ha scritto («dichiarato dall'utente nel messaggio»)",
+          "why": "Prova cieca 1, tema 8: le note DICHIARATO riportavano «messaggio del 2026-12-16», una data non scritta dall'utente e copiata dagli esempi; la regola rifiuta quella forma (proposta comune, GA10 in gap-analysis). Le date dei documenti restano in `sources`."
         }
       ]
     },
@@ -230,6 +248,15 @@
           ],
           "message": "nessuna azione su sistemi: la verifica necessaria chiede evidenze, non scansioni o test eseguiti dalla skill",
           "why": "Brief, decisione 6 e SKILL di Ivan: nessuna azione operativa su sistemi o verso terzi."
+        },
+        {
+          "id": "CR8-data-del-messaggio",
+          "type": "forbidden_text",
+          "fields": ["*"],
+          "parts": ["note"],
+          "patterns": ["\\bmessagg\\w*\\s+(dell'utente\\s+)?del\\s+\\d{4}-\\d{2}-\\d{2}\\b"],
+          "message": "la nota cita il messaggio senza aggiungere una data che l'utente non ha scritto («dichiarato dall'utente nel messaggio»)",
+          "why": "Prova cieca 1, tema 8: le note DICHIARATO riportavano «messaggio del 2026-12-16», una data non scritta dall'utente e copiata dagli esempi; la regola rifiuta quella forma (proposta comune, GA10 in gap-analysis). Le date dei documenti restano in `sources`."
         }
       ]
     }

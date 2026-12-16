@@ -32,7 +32,7 @@
         "minaccia": {
           "value": "Campagne di phishing ricevute dal personale amministrativo, secondo il responsabile IT.",
           "status": "DICHIARATO",
-          "note": "Dichiarato dall'utente nel messaggio del 2026-12-16.",
+          "note": "Dichiarato dall'utente nel messaggio.",
           "sources": [],
           "examined": false
         },

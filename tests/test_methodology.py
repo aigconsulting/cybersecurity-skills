@@ -37,7 +37,7 @@ def load_example(skill, name):
 
 PARTIAL = load_example(SKILL, "example.json")
 COMPLETE = load_example(SKILL, "example-complete.json")
-MSG = "Dichiarato dall'utente nel messaggio del 2026-12-16."
+MSG = "Dichiarato dall'utente nel messaggio."
 SRC = {"ref": "Procedura di prova, revisione 1 del 2026-10-01, estratto incollato", "date": "2026-10-01",
        "examined": True, "coverage": "extract"}
 SRC2 = {"ref": "Verbale di prova del 2026-10-20, estratto incollato", "date": "2026-10-20",
