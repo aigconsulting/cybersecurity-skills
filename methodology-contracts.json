@@ -85,6 +85,22 @@
           "patterns": ["\\bmessagg\\w*\\s+(dell'utente\\s+)?del\\s+\\d{4}-\\d{2}-\\d{2}\\b"],
           "message": "la nota cita il messaggio senza aggiungere una data che l'utente non ha scritto («dichiarato dall'utente nel messaggio»)",
           "why": "Prova cieca 1, tema 8: le note DICHIARATO riportavano «messaggio del 2026-12-16», una data non scritta dall'utente e copiata dagli esempi; la regola rifiuta quella forma (proposta comune, GA10 in gap-analysis). Le date dei documenti restano in `sources`."
+        },
+        {
+          "id": "AA9-limite-osservazione",
+          "type": "allowed_status",
+          "fields": ["limite"],
+          "statuses": ["PROPOSTA", "DICHIARATO", "NON_APPLICABILE"],
+          "message": "il limite è un'osservazione della skill sulla copertura delle fonti (PROPOSTA), dichiarato dall'utente, oppure NON_APPLICABILE; mai VERIFICATO",
+          "why": "Prova cieca 1, tema 5: esempi e agente mettevano `limite` VERIFICATO con la fonte, ma ciò che un documento non copre non è scritto nel documento: è un'osservazione della skill."
+        },
+        {
+          "id": "AA10-vista-classificata",
+          "type": "implies",
+          "if": {"field": "tipo_vista", "status_in": ["VERIFICATO"]},
+          "then": {"field": "tipo_vista", "note_matches": "definizion|classificat|vista\\s+(logica|fisica)"},
+          "message": "tipo_vista VERIFICATO ha una nota che dice la classificazione («classificata secondo le definizioni: il testo descrive…») o la vista nominata dal testo",
+          "why": "Prova cieca 1, tema 5: nessun documento dice «logica» o «fisica»; la vista è VERIFICATO quando il testo esaminato descrive applicazioni e flussi o server, reti e hosting, e la nota rende visibile la classificazione invece di presentarla come letta."
         }
       ]
     },
@@ -165,6 +181,14 @@
           "patterns": ["\\bmessagg\\w*\\s+(dell'utente\\s+)?del\\s+\\d{4}-\\d{2}-\\d{2}\\b"],
           "message": "la nota cita il messaggio senza aggiungere una data che l'utente non ha scritto («dichiarato dall'utente nel messaggio»)",
           "why": "Prova cieca 1, tema 8: le note DICHIARATO riportavano «messaggio del 2026-12-16», una data non scritta dall'utente e copiata dagli esempi; la regola rifiuta quella forma (proposta comune, GA10 in gap-analysis). Le date dei documenti restano in `sources`."
+        },
+        {
+          "id": "CA8-limite-osservazione",
+          "type": "allowed_status",
+          "fields": ["limite"],
+          "statuses": ["PROPOSTA", "DICHIARATO", "NON_APPLICABILE"],
+          "message": "il limite è un'osservazione della skill sulla copertura delle fonti (PROPOSTA), dichiarato dall'utente, oppure NON_APPLICABILE; mai VERIFICATO",
+          "why": "Prova cieca 1, tema 5: esempi e agente mettevano `limite` VERIFICATO con la fonte (compliance 04 e 10), ma ciò che le fonti non coprono è un'osservazione della skill, non un testo letto."
         }
       ]
     },

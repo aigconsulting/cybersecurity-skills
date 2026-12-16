@@ -15,7 +15,7 @@ Perimetro (soggetto, servizi, quadro di riferimento), testi vigenti incollati o 
 2. Una riga per requisito (`id` univoco, per esempio R1). `requisito` e `fonte_normativa` sono VERIFICATO solo se il testo è incollato, esaminato e datato; DICHIARATO se l'utente li riporta; MANCANTE se manca il testo. Articoli, commi, soglie e termini entrano solo come letti o dichiarati, mai a memoria; `fonte_normativa` non è mai IPOTESI o PROPOSTA.
 3. `applicabilita`: VERIFICATO solo se un testo esaminato la dice (per esempio la comunicazione dell'autorità) e requisito e fonte sono VERIFICATO; DICHIARATO se la riferisce l'utente (anche la valutazione di un consulente, citata in `sources`); IPOTESI con motivo quando la skill la ricava; altrimenti aperta e si chiede.
 4. `evidenza`: VERIFICATO per ciò che il testo esaminato dice; DICHIARATO se l'utente la afferma; MANCANTE se non c'è nulla. Mai PROPOSTA o IPOTESI. L'assenza di una fonte non dimostra una violazione; una dichiarazione non è una verifica indipendente.
-5. `limite`: ciò che le fonti non coprono, oppure NON_APPLICABILE. `verifica_necessaria`: PROPOSTA (acquisire il testo o l'evidenza) oppure NON_APPLICABILE.
+5. `limite`: ciò che le fonti non coprono (per esempio il solo mese del registro incollato) è un'osservazione della skill, PROPOSTA con la base in nota (DICHIARATO se lo dice l'utente), oppure NON_APPLICABILE; mai VERIFICATO. `verifica_necessaria`: PROPOSTA (acquisire il testo o l'evidenza) oppure NON_APPLICABILE.
 6. Domande, rifiuti ed esito come sotto; validare con `python3 scripts/validate_methodology.py compliance-assessment scheda.json`.
 
 ## Stati ed esiti

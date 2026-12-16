@@ -39,7 +39,7 @@
         "tipo_vista": {
           "value": "logica",
           "status": "VERIFICATO",
-          "note": null,
+          "note": "Classificata secondo le definizioni: il capitolo descrive applicazioni e un flusso fra di esse.",
           "sources": [
             {
               "ref": "Documento di architettura applicativa del gestionale contabile, versione 1.3 del 2026-06-30, estratto incollato (capitolo integrazioni, vista logica)",
@@ -66,17 +66,10 @@
         },
         "limite": {
           "value": "L'estratto incollato riporta solo il capitolo sulle integrazioni, non l'infrastruttura.",
-          "status": "VERIFICATO",
-          "note": null,
-          "sources": [
-            {
-              "ref": "Documento di architettura applicativa del gestionale contabile, versione 1.3 del 2026-06-30, estratto incollato (capitolo integrazioni, vista logica)",
-              "date": "2026-06-30",
-              "examined": true,
-              "coverage": "extract"
-            }
-          ],
-          "examined": true
+          "status": "PROPOSTA",
+          "note": "Osservazione della skill sulla copertura dell'estratto esaminato.",
+          "sources": [],
+          "examined": false
         },
         "verifica_necessaria": {
           "value": "Esaminare il capitolo sull'infrastruttura dello stesso documento.",
@@ -114,7 +107,7 @@
         "tipo_vista": {
           "value": "logica",
           "status": "VERIFICATO",
-          "note": null,
+          "note": "Classificata secondo le definizioni: il capitolo descrive il portale come applicazione web.",
           "sources": [
             {
               "ref": "Documento di architettura applicativa del gestionale contabile, versione 1.3 del 2026-06-30, estratto incollato (capitolo integrazioni, vista logica)",

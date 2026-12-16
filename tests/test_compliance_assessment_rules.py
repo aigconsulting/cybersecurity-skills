@@ -94,6 +94,14 @@ class ComplianceDomainTests(Base):
         # la data di un documento resta ammessa in `sources` e nella nota che lo identifica
         self.ok(declared("Dichiarato dall'utente nel messaggio; verbale del 2026-12-10 citato e non fornito.", [UNSEEN]))
 
+    def test_ca8_limit_is_an_observation(self):
+        """Prova cieca 1, tema 5: ciò che le fonti non coprono è un'osservazione della skill, non un testo letto."""
+        for e in (V("Il registro copre il solo mese di novembre."), M("Limite non indicato."),
+                  I("Forse il registro è incompleto.", "Ipotesi.")):
+            with self.subTest(e["status"]):
+                self.bad(self.partial(limite=e), "CA8")
+        self.ok(self.one(limite=P("Il registro copre il solo mese di novembre.", "Osservazione della skill sul registro.")))
+
     def test_declared_applicability_allowed_in_complete(self):
         self.ok(self.one(applicabilita=entry("Applicabile alla società, secondo l'utente.", "DICHIARATO", MSG)))
 

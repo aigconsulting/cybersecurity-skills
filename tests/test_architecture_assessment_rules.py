@@ -6,11 +6,16 @@ from test_methodology import Base, D, I, M, NA, P, SRC, SRC2, UNSEEN, V, doc, en
 SKILL = "architecture-assessment"
 
 
+def view(value, note="Classificata secondo le definizioni: il testo descrive un flusso fra applicazioni.", src=SRC):
+    """tipo_vista VERIFICATO con la nota che dice la classificazione (AA10)."""
+    return entry(value, "VERIFICATO", note, [src])
+
+
 def aa_row(**over):
     """Riga di architecture-assessment valida e chiusa (AS-IS letto nel documento esaminato)."""
     data = {"componente": V("Gestionale contabile e sistema di conservazione."),
             "relazione": V("Il gestionale invia le fatture al sistema di conservazione tramite SFTP."),
-            "tipo_vista": V("logica"), "fonte": V("Documento di architettura, versione 1.3"),
+            "tipo_vista": view("logica"), "fonte": V("Documento di architettura, versione 1.3"),
             "limite": NA("Nessun limite per questa riga."), "verifica_necessaria": NA("Nessuna verifica ulteriore.")}
     data.update(over)
     return data
@@ -32,7 +37,7 @@ class ArchitectureDomainTests(Base):
         for value in ("applicativa", "logica e fisica", "AS-IS"):
             with self.subTest(value):
                 self.bad(self.one(tipo_vista=V(value)), "AA1")
-        self.ok(self.one(tipo_vista=V("fisica")))
+        self.ok(self.one(tipo_vista=view("fisica", "Classificata secondo le definizioni: il testo descrive un server e una VPN.")))
 
     def test_aa2_view_read_or_declared(self):
         for e in (P("logica", "Vista proposta."), I("logica", "Vista ipotizzata."), NA()):
@@ -96,6 +101,30 @@ class ArchitectureDomainTests(Base):
         self.ok(declared("Dichiarato dall'utente nel messaggio."))
         # la data di un documento resta ammessa in `sources` e nella nota che lo identifica
         self.ok(declared("Dichiarato dall'utente nel messaggio; verbale del 2026-12-10 citato e non fornito.", [UNSEEN]))
+
+    def test_aa9_limit_is_an_observation(self):
+        """Prova cieca 1, tema 5: ciò che la fonte non copre è un'osservazione della skill, non un testo letto."""
+        for e in (V("L'estratto riporta solo il capitolo sulle integrazioni."), I("Forse manca l'infrastruttura.", "Ipotesi."),
+                  M("Limite non indicato."), entry(None, "DA_CONFERMARE", "Da confermare.")):
+            with self.subTest(e["status"]):
+                self.bad(self.partial(limite=e), "AA9")
+        self.ok(self.one(limite=P("L'estratto riporta solo il capitolo sulle integrazioni.", "Osservazione della skill sull'estratto.")))
+        self.ok(self.one(limite=D("Il documento non descrive la rete della sede, secondo l'utente.")))
+
+    def test_aa10_view_classification_in_note(self):
+        """Prova cieca 1, tema 5: la vista VERIFICATO dice in nota come è stata classificata."""
+        for note in (None, "Letta nel documento."):
+            with self.subTest(note):
+                self.bad(self.one(tipo_vista=entry("logica", "VERIFICATO", note, [SRC])), "AA10")
+        self.ok(self.one(tipo_vista=view("logica", "Il capitolo è intitolato «vista logica».")))
+        self.ok(self.one(tipo_vista=D("fisica", "Classificazione della descrizione dichiarata dall'utente nel messaggio.")))
+        # componente solo nominato: la vista resta aperta e si chiede (BLOCCATO_DA_DATI con una sola riga)
+        d = doc(SKILL, [aa_row(componente=D("Firewall perimetrale della sede."), relazione=M("Collegamenti non descritti."),
+                               tipo_vista=entry(None, "DA_CONFERMARE", "Componente solo nominato: vista da confermare."),
+                               fonte=M("Schema di rete citato, non fornito."))],
+                outcome="BLOCCATO_DA_DATI", reason="La vista del firewall nominato dall'utente è da confermare.",
+                questions=[q("R1/tipo_vista", text="Puoi incollare lo schema di rete che riporta il firewall, con la sua data?")])
+        self.ok(d)
 
     def test_deduced_relation_is_not_a_fact(self):
         d = doc(SKILL, [aa_row(relazione=I("Integrazione dedotta.", "Dedotta dalla funzione comune."))], outcome="COMPLETO", reason=None)
