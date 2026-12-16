@@ -1,6 +1,6 @@
 # Cybersecurity Skills
 
-Catalogo di 3 skill per la cybersicurezza e la direttiva NIS2 (misure di sicurezza delle reti e dei sistemi informativi) e il suo recepimento nazionale, nel perimetro delle skill AIGConsulting.
+Catalogo di 3 skill NIS2 e 3 skill metodologici in revisione per la cybersicurezza e la direttiva NIS2 (misure di sicurezza delle reti e dei sistemi informativi) e il suo recepimento nazionale, nel perimetro delle skill AIGConsulting.
 
 **Stato:** infrastruttura avviata e prime tre skill pilota (ambito, notifica degli incidenti, misure di sicurezza). Il repo produce schede di lavoro documentali, non pareri né verifiche di conformità.
 
@@ -17,6 +17,10 @@ Ogni skill prepara una scheda di lavoro in JSON (fatti, fonti da consultare, sta
 | [`nis2-scope-classifier`](nis2-scope-classifier/SKILL.md) | Ambito NIS2: scheda di lavoro su settore, tipologia di soggetto, dimensione dichiarata, Stato membro e attività, con fonti da consultare per categoria; non conclude se il soggetto rientri né in quale categoria |
 | [`nis2-incident-notification`](nis2-incident-notification/SKILL.md) | Notifica degli incidenti significativi: scheda di lavoro con cronologia, destinatari per categoria, contenuto minimo per fasi, termini solo letti dalle fonti o dichiarati, evidenze da conservare; non qualifica l'incidente; la violazione dei dati personali rinvia, per nome, a `GDPR-skills/gdpr-breach` |
 | [`nis2-security-measures`](nis2-security-measures/SKILL.md) | Misure di gestione del rischio di cybersicurezza: scheda per dodici aree di lavoro (etichette, non l'elenco normativo) con stato per area (evidenza esaminata, dichiarata, mancante), lacune e documentazione da raccogliere; senza punteggi, giudizi né prodotti; l'analisi dei rischi rinvia, per nome, a `risk-management-skills` |
+
+| [`cyber-risk-assessment`](cyber-risk-assessment/SKILL.md) | Skill metodologico in revisione; consultare la scheda |
+| [`architecture-assessment`](architecture-assessment/SKILL.md) | Skill metodologico in revisione; consultare la scheda |
+| [`compliance-assessment`](compliance-assessment/SKILL.md) | Skill metodologico in revisione; consultare la scheda |
 
 ## Validatori delle schede
 
@@ -66,3 +70,12 @@ Il 2026-12-15 una terza prova cieca ha usato per la prima volta i dieci casi di 
 ## Progetto e limiti
 
 La presenza del file `SKILL.md` non certifica il risultato prodotto da un agente. I casi di prova (`references/test-cases.md`) sono stati eseguiti una volta nella terza prova cieca; quelli modificati dopo non sono ancora stati rieseguiti con un agente isolato. Servono ancora revisione giuridica e tecnica da parte di professionisti abilitati.
+
+
+## Skill metodologici — proposta in revisione
+
+- [cyber-risk-assessment](cyber-risk-assessment/SKILL.md)
+- [architecture-assessment](architecture-assessment/SKILL.md)
+- [compliance-assessment](compliance-assessment/SKILL.md)
+
+Skill autonomi, senza dipendenze a runtime. Convenzione di stati coerente con skills-core 0.4.0, ancora in bozza. I nuovi skill non attestano conformità e non eseguono azioni operative. Validazione automatica e prove comportamentali dei nuovi skill da completare.
