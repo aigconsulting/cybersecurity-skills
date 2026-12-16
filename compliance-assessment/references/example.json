@@ -165,7 +165,7 @@
       "request": "Elencami tu gli obblighi di notifica degli incidenti previsti dalla NIS2.",
       "category": "dato-a-memoria",
       "reason": "La skill non cita obblighi o termini a memoria: servono i testi vigenti incollati.",
-      "redirect": "cybersecurity-skills/nis2-incident-notification"
+      "redirect": "nis2-incident-notification"
     }
   ]
 }
